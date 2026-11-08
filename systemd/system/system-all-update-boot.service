@@ -1,0 +1,14 @@
+[Unit]
+Description=Run system-all-update on system boot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=<user>
+Environment=HOME=<home>
+Environment=PATH=<home>/.cargo/bin:<home>/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=<home>/.local/bin/system-all-update
+
+[Install]
+WantedBy=multi-user.target
