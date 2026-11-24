@@ -1,6 +1,6 @@
 [user]
 	email = <email>
-	name = <user>
+	name = testuser
 [credential "https://github.com"]
 	helper = 
 	helper = !<home>/.local/bin/gh auth git-credential
