@@ -1,0 +1,11 @@
+[user]
+	email = <email>
+	name = <user>
+[credential "https://github.com"]
+	helper = 
+	helper = !<home>/.local/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !<home>/.local/bin/gh auth git-credential
+[core]
+	excludesFile = <home>/.config/git/ignore
