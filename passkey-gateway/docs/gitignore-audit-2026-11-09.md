@@ -41,14 +41,14 @@
 
 - `.cargo/advisory-db`（追跡1329件, remote=https://github.com/RustSec/advisory-db.git）
 - `.codex/memories`（追跡7件, remote=なし）
-- `.openclaw/workspace`（追跡8件, remote=https://github.com/<account>/<private-repo>）
-- `knowledge`（追跡10件, remote=https://github.com/<account>/<private-repo>）
-- `repos/<account>/<private-repo>`（追跡3件, remote=https://github.com/<account>/<private-repo>）
-- `repos/<account>/<private-repo>`（追跡1件, remote=https://github.com/<account>/<private-repo>）
-- `repos/<account>/<private-repo>`（追跡36件, remote=https://github.com/<account>/<private-repo>）
-- `repos/<account>/<private-repo>`（追跡1件, remote=https://github.com/<account>/<private-repo>）
-- `repos/<account>/<private-repo>`（追跡0件, remote=https://github.com/<account>/<private-repo>）
-- `repos/<account>/<private-repo>`（追跡1件, remote=https://github.com/<account>/<private-repo>）
+- `<private-repo>`（追跡8件, remote=https://github.com/<account>/<private-repo>.git）
+- `<private-repo>`（追跡10件, remote=https://github.com/<account>/<private-repo>.git）
+- `repos/<account>/<private-repo>`（追跡3件, remote=https://github.com/<account>/<private-repo>.git）
+- `repos/<account>/<private-repo>`（追跡1件, remote=https://github.com/<account>/<private-repo>.git）
+- `repos/<account>/<private-repo>`（追跡36件, remote=https://github.com/<account>/<private-repo>.git）
+- `repos/<account>/<private-repo>`（追跡1件, remote=https://github.com/<account>/<private-repo>.git）
+- `repos/<account>/<private-repo>`（追跡0件, remote=https://github.com/<account>/<private-repo>.git）
+- `repos/<account>/<private-repo>`（追跡1件, remote=https://github.com/<account>/<private-repo>.git）
 
 ## 6. リポジトリ別 概要
 
