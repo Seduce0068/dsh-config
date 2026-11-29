@@ -13,7 +13,6 @@
         "@deepseek-ai/dsh-experimental-auto-review",
         "@deepseek-ai/dsh-experimental-plugin-market-bundle",
         "@deepseek-ai/dsh-experimental-voice-input-bundle",
-        "@deepseek-ai/dsh-personalized-recommendations",
         "@deepseek-ai/dsh-experimental-inspector-profile",
         "@deepseek-ai/dsh-experimental-cot-translation-bundle",
         "@deepseek-ai/dsh-experimental-session-titles-bundle",
@@ -25,20 +24,40 @@
         "@local/dsh-playwright-mcp",
         "@local/dsh-auto-preset",
         "@local/dsh-opencode-console-mcp-reload",
-        "dsh-resilient-retry"
+        "dsh-resilient-retry",
+        "dshmarket",
+        "@klarkxy/dsh-web-search-manager",
+        "@klarkxy/dsh-git-commit",
+        "@klarkxy/dsh-current-title",
+        "dsh-mnemon",
+        "dsh-remote",
+        "@deepseek-ai/dsh-experimental-session-search",
+        "@deepseek-ai/dsh-experimental-terminal-bundle",
+        "@local/dsh-chrome-devtools-mcp",
+        "@local/dsh-firefox-mcp"
       ]
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-subagent-claude-code": "0.2.2-rc.5",
-    "@deepseek-ai/dsh-subagent-codex": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-experimental-session-search": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-experimental-terminal-bundle": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-subagent-claude-code": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-subagent-codex": "0.2.3-alpha.2",
+    "@klarkxy/dsh-current-title": "^0.3.11",
+    "@klarkxy/dsh-git-commit": "^0.3.11",
+    "@klarkxy/dsh-web-search-manager": "^0.4.1",
     "@local/dsh-auto-preset": "link:<home>/document/deepseek-harness/default-workspace/dsh-auto-preset",
+    "@local/dsh-chrome-devtools-mcp": "link:<home>/document/deepseek-harness/default-workspace/dsh-chrome-devtools-mcp",
+    "@local/dsh-firefox-mcp": "link:<home>/document/deepseek-harness/default-workspace/dsh-firefox-mcp",
     "@local/dsh-goal-bulk-resume": "link:<home>/document/deepseek-harness/default-workspace/dsh-goal-bulk-resume",
     "@local/dsh-opencode-console-mcp-reload": "link:<home>/document/deepseek-harness/default-workspace/dsh-opencode-console-mcp-reload",
     "@local/dsh-playwright-mcp": "link:<home>/document/deepseek-harness/default-workspace/dsh-playwright-mcp",
-    "dsh-mobile-maxxing": "file:<home>/.dsh/plugins/artifacts/dsh-mobile-maxxing-1.0.9-local2.tgz",
+    "dsh-mnemon": "0.5.56",
+    "dsh-mobile-maxxing": "file:<home>/.dsh/plugins/artifacts/dsh-mobile-maxxing-1.0.18-fork.tgz",
     "dsh-ntfy-notify": "link:<home>/.dsh/plugins/dsh-ntfy-notify",
+    "dsh-remote": "^1.5.0",
     "dsh-resilient-retry": "link:<home>/document/deepseek-harness/default-workspace/dsh-resilient-retry",
-    "dsh-web-ui-notify": "^0.1.7"
+    "dsh-web-ui-notify": "^0.1.7",
+    "dshmarket": "1.85.0"
   }
 }

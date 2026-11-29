@@ -604,17 +604,15 @@
     enabled: true
     allowedModels:
       - provider: opencode-go
-        model: opencode-go/beam-free
+        model: beam-free
       - provider: opencode-go
-        model: opencode-go/hungerg-free
+        model: hungerg-free
       - provider: opencode-go
-        model: opencode-go/hy4-flash-free
+        model: hy4-flash-free
       - provider: opencode-go
-        model: opencode-go/iceman-contributor-free
+        model: iceman-contributor-free
       - provider: opencode-go
-        model: opencode-go/deepseek-v4.1-flash
-      - provider: opencode-go
-        model: opencode-go/glm-5.3
+        model: deepseek-v4.1-flash
 - id: subagent
   name: "@deepseek-ai/dsh-subagent"
   config:
@@ -625,3 +623,11 @@
   config:
     agents: []
     maxParallelToolCalls: 5000
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: opencode-go
+    model: hy4-flash-free
+    reasoningEffort: high
+- id: opencode-console-mcp-reload
+  disabled: true
