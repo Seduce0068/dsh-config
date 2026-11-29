@@ -1,7 +1,7 @@
 # DSH 設定・環境情報（サニタイズ済み）
 
 DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**バックアップ兼リストア資料**です。
-生成日時: 2026-11-09 00:27 
+生成日時: 2026-11-09 00:27 / 最終確認: 2026-11-30 02:30
 
 ## 重要（安全方針）
 - **秘密情報は含めていません**。APIキー、トークン、Cookie、Pocket IDのDB、会話履歴、セッション、
@@ -16,7 +16,9 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 
 ## 検証
 - `tools/check-config.sh`: 設定例（JSONC対応）・YAML（テンプレート除外）・リンクの静的検証。
-- `tools/install.sh`: `bash -n` と shellcheck を通す。実行前は必ず dry-run で内容を確認する。
+- `tools/install.sh`: ローカルで `bash -n` と shellcheck を通す。実行前は必ず dry-run で
+  内容を確認する。CI は `check-config.sh` / `export-instructions.sh` の `bash -n` のみで、
+  install.sh と shellcheck は検証していない。
 
 ## 新環境インストール（Node LTS + DSH）
 
@@ -46,8 +48,51 @@ bash tools/install.sh --apply --dsh-version alpha
   （既定の `latest` は `0.2.2-rc.5` を指す）。
 - alpha 系は Node `^24.22.3 || >=26.13.1` を要求する。
   `--node-version` を固定する場合はこの範囲を満たす版を指定する。
+- `latest` が指す版は変動するため、再現時は `npm view @deepseek-ai/dsh dist-tags`
+  で確認する（2026-11-30 時点: `latest` = `0.2.2-rc.5`、`alpha` = `0.2.3-alpha.3`）。
 - dsh-config 自体のリストア手順は本 README の「再現の考え方」と
   `passkey-gateway/docs/` を参照（本スクリプトは設定を書き換えない）。
+
+## プレースホルダの展開（復元時）
+
+配布物には実値を入れていない。復元は**リポジトリ外のディレクトリ**で行い、
+実値を含む展開結果を git の追跡対象にしない。アカウント名・tailnet ドメイン・
+メール等は Betterleaks が検出しないため、目視確認も併用する。
+
+`<home>` の置換先は文脈で異なる。一律 `${HOME}` に置換すると
+Python や npm では展開されず復元が失敗する。
+
+| 文脈 | 置換先 |
+| --- | --- |
+| シェル / systemd unit | `${HOME}`（`%h` でも可） |
+| Zed / VSCode の JSON | `${env:HOME}` |
+| Python（`restore-layout.py` 等） | `os.path.expanduser("~")` または絶対パス |
+| npm `package.json` の `link:` / `file:` | 実環境の絶対パス |
+
+- 置換対象は systemd unit、プロファイル `package.json`、シェルラッパー、Zed 設定・タスク、
+  `restore-layout.py`、ゲートスクリプトのパス定数などである。
+- `<host>.<tailnet>` / `<private-ip>` / `<PUBLIC_IP>` / `<account>` / `<email>` 等は
+  実環境の値へ置換する。`${env:NTFY_TOPIC}` は実行時の環境変数で展開する。
+- 秘密情報（API キー、トークン、`dsh.env` 実値）はリポジトリへ書き戻さず、
+  別管理の secrets から投入する。
+- 展開後に `bash tools/check-config.sh --restored <展開先ディレクトリ>` を実行し、
+  プレースホルダが残っていないことを確認する。出力は展開先からの相対パスのみで、
+  実値は表示しない。
+- 元のプレースホルダ一覧は [SAFETY.md](SAFETY.md) を参照する。
+
+## ローカル依存の扱い
+
+web / agentrouter プロファイルには `link:` / `file:` のローカル依存が含まれる。
+公開リポジトリ単体では解決できないため、利用者は各自の環境で次を再導入する。
+
+- ブラウザ自動化 MCP（Chrome DevTools / Firefox / Playwright）
+- 通知（`dsh-ntfy-notify`）、リトライ（`dsh-resilient-retry`）
+- 自動 preset、ゴール一括再開、MCP 再読み込みバリアント
+- fork tgz（`dsh-mobile-maxxing`）
+
+これらを削除すると機能が失われるため、配布用プロファイルには意図的に残している。
+手順は「プレースホルダの展開 → ローカル依存の再導入 → `dsh --profile web --dump-config`
+でランタイム行を確認」の順とする。再導入せずに `npm install` すると解決エラーになる。
 
 ## 収録内容
 - `docs/approval-matrix.md`: 承認区分（確認不要／1回確認／明示承認）と完了定義
@@ -57,6 +102,10 @@ bash tools/install.sh --apply --dsh-version alpha
 - `dsh/`: DSHのプロファイル構成（web / agentrouter / headless）、バージョン、自作プラグインのソース（`dsh/plugins/`）
 - `systemd/`: ユーザーunit・システムunit（DSH/ゲート/監視/バックアップ）
 - `passkey-gateway/`: パスキーゲートのcompose/Caddy設定、運用スクリプト、主要ドキュメント
+- `tools/`: 静的検証・エクスポート・新環境インストールのスクリプト
+- `instructions/`: ハーネス共通指示とスキルのバックアップ
+- `git/`: Git 設定例、`local-bin/`: ローカルラッパー
+- `muse/`, `opencode/`, `vscode/`, `zed/`: 各ハーネスの設定例
 - `.env.example`: 必要な環境変数の**名前のみ**
 
 ## 外部依存（未収録のスクリプト）

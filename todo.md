@@ -47,3 +47,5 @@ status: current
 - 11/20 のパッチは再適用しない（効果 < 副作用リスク）。記録は `work/dsh-session-cache/` に残す。
 - 検証記録: `passkey-gateway/docs/session-cache-verification-2026-11-22.md`
 - 現行方針: `passkey-gateway/docs/session-local-cache-adr-2026-11-22.md`
+- 上記 2 件の検証記録・ADR と `work/dsh-session-cache/` は本配布物に未収録。
+  元環境の資料を参照し、推測で再現しない（2026-11-30 確認）。

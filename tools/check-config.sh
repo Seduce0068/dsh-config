@@ -1,11 +1,29 @@
 #!/usr/bin/env bash
 # dsh-config の設定例・リンクの静的検証（JSONC/テンプレート対応）
+# --restored <dir> を付けると展開済みツリーのプレースホルダ残存を検査する
 set -uo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
+mode="check"
+target="$repo"
+if [[ $# -gt 0 ]]; then
+  case "$1" in
+    --restored)
+      [[ $# -eq 2 ]] || { echo "usage: $0 [--restored <dir>]" >&2; exit 2; }
+      [[ -d "$2" ]] || { echo "not a directory: $2" >&2; exit 2; }
+      mode="restored"
+      target="$2"
+      ;;
+    *) echo "unknown option: $1" >&2
+       echo "usage: $0 [--restored <dir>]" >&2
+       exit 2 ;;
+  esac
+fi
 fail=0
-python3 - "$repo" <<'PY' || fail=1
+python3 - "$repo" "$mode" "$target" <<'PY' || fail=1
 import json, pathlib, re, sys
-root = pathlib.Path(sys.argv[1])
+mode = sys.argv[2]
+target = pathlib.Path(sys.argv[3])
+root = target if mode == 'restored' else pathlib.Path(sys.argv[1])
 bad = []
 
 def strip_jsonc(t: str) -> str:
@@ -72,11 +90,45 @@ for md in md_files:
             bad.append(f'LINK {md.relative_to(root)}: {t}')
 
 print(f'  checked: json={len(json_files)} / links={len(md_files)} files')
+if mode == 'restored':
+    placeholders = ('<home>', '<host>', '<tailnet>', '<TAILNET_IP>',
+                    '<private-ip>', '<PUBLIC_IP>', '<account>', '<email>',
+                    '<bridge-id>', '<pid>', '<gpu>', '<disk>', '<cpu>',
+                    '<memory>', '<router>', '<phone>', '<carrier>', '<label>',
+                    '<disk-uuid>', '<ipv6>', '<private-repo>', '<count>',
+                    '<commit>', '<driver>', '<vram>', '<size>', '<mount>',
+                    '<motherboard>', '<chassis>', '<REDACTED>')
+    exts = {'.json', '.jsonc', '.yml', '.yaml', '.sh', '.service',
+            '.py', '.js', '.mjs', '.ts', '.tsx', '.toml', '.example',
+            '.timer', '.login', '.staging'}
+    found = 0
+    for p in target.rglob('*'):
+        if not p.is_file():
+            continue
+        if p.suffix and p.suffix not in exts:
+            continue
+        if 'node_modules' in p.parts or '.git' in p.parts:
+            continue
+        # チェッカー自身はプレースホルダ一覧をリテラルで持つため除外する
+        if p.name == 'check-config.sh':
+            continue
+        try:
+            text = p.read_text(errors='ignore')
+        except OSError:
+            continue
+        hits = [ph for ph in placeholders if ph in text]
+        if hits:
+            found += 1
+            bad.append(f'PLACEHOLDER {p.relative_to(target)}: {", ".join(hits)}')
+    print(f'  restored-check: placeholders={found}')
 if bad:
     print(f'  NG: {len(bad)}')
     for b in bad:
         print('   ', b)
     sys.exit(1)
-print('  OK: 設定例・リンクすべて有効')
+if mode == 'restored':
+    print('  OK: 展開済みツリーにプレースホルダ残存なし')
+else:
+    print('  OK: 設定例・リンクすべて有効')
 PY
 exit "$fail"
