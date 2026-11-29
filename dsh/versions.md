@@ -1,3 +1,3 @@
-dsh: 0.2.2-rc.1
-node: v24.22.2
-pnpm: 12.18.0
+dsh: 0.2.3-alpha.3
+node: v26.13.1
+pnpm: 12.23.0

@@ -11,9 +11,9 @@ Swap:        <swap>       <used>     <free>
 GPU: <gpu>（driver <driver>, VRAM <vram>）
 
 ## Versions
-dsh: 0.2.2-rc.1
-node: v24.22.2
-pnpm: 12.18.0
+dsh: 0.2.3-alpha.3
+node: v26.13.1
+pnpm: 12.23.0
 rustc: rustc 1.99.1 (58cf8f9c3 2026-10-13)
 cargo: cargo 1.99.1 (5f94df478 2026-08-27)
 python3: Python 3.14.4
