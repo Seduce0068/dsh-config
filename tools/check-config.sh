@@ -97,7 +97,10 @@ if mode == 'restored':
                     '<memory>', '<router>', '<phone>', '<carrier>', '<label>',
                     '<disk-uuid>', '<ipv6>', '<private-repo>', '<count>',
                     '<commit>', '<driver>', '<vram>', '<size>', '<mount>',
-                    '<motherboard>', '<chassis>', '<REDACTED>')
+                    '<motherboard>', '<chassis>', '<REDACTED>',
+                    '<avail>', '<available>', '<cache>', '<diskpart>',
+                    '<free>', '<fstype>', '<iface>', '<pct>', '<shared>',
+                    '<swap>', '<used>')
     exts = {'.json', '.jsonc', '.yml', '.yaml', '.sh', '.service',
             '.py', '.js', '.mjs', '.ts', '.tsx', '.toml', '.example',
             '.timer', '.login', '.staging'}

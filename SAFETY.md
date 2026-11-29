@@ -27,6 +27,7 @@
 - 非公開リポジトリ名 → `<private-repo>`、リポジトリ件数 → `<count>`、コミットハッシュ → `<commit>`
 - GPU型番/ドライバ/VRAM → `<gpu>` / `<driver>` / `<vram>`、ディスク装置名・容量・マウント先 → `<disk>` / `<size>` / `<mount>`、ディスクUUID → `<disk-uuid>`、IPv6 プレフィックス → `<ipv6>`、ルーター識別子 → `<router>`、ディスクラベル → `<label>`
 - CPU/メモリ/マザーボード/筐体 → `<cpu>` / `<memory>` / `<motherboard>` / `<chassis>`、端末型番・回線・キャリア・プラン → `<phone>` / `<carrier>`（固有値は記載しない）
+- 環境情報の列・数値 → `<diskpart>` / `<fstype>` / `<iface>` / `<used>` / `<free>` / `<shared>` / `<cache>` / `<available>` / `<swap>` / `<avail>` / `<pct>`（列ごとに意味が異なるため一括置換しない）
 
 ## 環境変数
 `.env.example` に**変数名のみ**を記載（値は空）。

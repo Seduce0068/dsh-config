@@ -20,6 +20,7 @@ jobs:
         run: |
           bash -n tools/export-instructions.sh
           bash -n tools/check-config.sh
+          bash -n tools/install.sh
       - name: Config & link check
         run: bash tools/check-config.sh
       - name: Secret scan (tracked files)

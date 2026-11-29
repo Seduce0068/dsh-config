@@ -17,8 +17,8 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 ## 検証
 - `tools/check-config.sh`: 設定例（JSONC対応）・YAML（テンプレート除外）・リンクの静的検証。
 - `tools/install.sh`: ローカルで `bash -n` と shellcheck を通す。実行前は必ず dry-run で
-  内容を確認する。CI は `check-config.sh` / `export-instructions.sh` の `bash -n` のみで、
-  install.sh と shellcheck は検証していない。
+  内容を確認する。CI は 3 スクリプト（`check-config.sh` / `export-instructions.sh` /
+  `install.sh`）の `bash -n` を検証する。shellcheck はローカルのみ。
 
 ## 新環境インストール（Node LTS + DSH）
 
