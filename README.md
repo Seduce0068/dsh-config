@@ -16,6 +16,38 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 
 ## 検証
 - `tools/check-config.sh`: 設定例（JSONC対応）・YAML（テンプレート除外）・リンクの静的検証。
+- `tools/install.sh`: `bash -n` と shellcheck を通す。実行前は必ず dry-run で内容を確認する。
+
+## 新環境インストール（Node LTS + DSH）
+
+`tools/install.sh` は新環境へ Node.js の最新 LTS と DSH を導入する。
+既定は dry-run で、書き込む場合は `--apply` を明示する。
+
+```bash
+# まず dry-run（何も書き込まない）
+bash tools/install.sh --dry-run
+# Node のみ実際に導入
+bash tools/install.sh --apply --node-only
+# DSH を alpha タグで導入する場合
+bash tools/install.sh --apply --dsh-version alpha
+```
+
+- Node 版は `https://nodejs.org/dist/index.tab` の LTS 列から動的取得する。
+  固定したい場合は `--node-version vX.Y.Z` を指定する。
+- 配布アーカイブは `SHASUMS256.txt` で検証してから展開する。
+- 配置先は `$HOME/.local/node/<version>`、`$HOME/.local/bin` に
+  `node` / `npm` / `npx` / `corepack` の symlink を張る。
+  **PATH の自動変更はしない**ため、受け手側で `$HOME/.local/bin` を追加する。
+- DSH は npm の dist-tag（`latest` / `alpha` 等）で指定する。
+  更新後に稼働中のサービスを即時再起動するとセッションが切れるため、
+  予約リスタート（`systemd-run --user --on-active=...`）を使う。
+- 現在の実効環境は `alpha` タグ（DSH `0.2.3-alpha.3` / Node `v26.13.1`）。
+  同じ構成を再現する場合は `--dsh-version alpha` を明示する
+  （既定の `latest` は `0.2.2-rc.5` を指す）。
+- alpha 系は Node `^24.22.3 || >=26.13.1` を要求する。
+  `--node-version` を固定する場合はこの範囲を満たす版を指定する。
+- dsh-config 自体のリストア手順は本 README の「再現の考え方」と
+  `passkey-gateway/docs/` を参照（本スクリプトは設定を書き換えない）。
 
 ## 収録内容
 - `docs/approval-matrix.md`: 承認区分（確認不要／1回確認／明示承認）と完了定義
