@@ -224,15 +224,6 @@
               - image
           # Zen Go API の /v1/models で確認した新着 chat モデル (2026-11-25)。
           # すべて opencode-go ルートの openai-completions で HTTP 200 を実測済み。
-          - id: hungerg-free
-            name: HungerG Free
-            contextWindow: 1000000
-            maxTokens: 65536
-            input:
-              - text
-              - image
-            reasoningEfforts:
-              low: low
           - id: hy4
             name: Hy4
             contextWindow: 1048576
@@ -605,8 +596,6 @@
     allowedModels:
       - provider: opencode-go
         model: beam-free
-      - provider: opencode-go
-        model: hungerg-free
       - provider: opencode-go
         model: hy4-flash-free
       - provider: opencode-go
