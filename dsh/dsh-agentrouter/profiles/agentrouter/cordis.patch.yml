@@ -22,14 +22,16 @@
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
     provider: opencode-go
-    model: hy4-flash-free
+    model: deepseek-v4.1-flash
 - id: subagent-model-selection-settings
   name: "@deepseek-ai/dsh-tool-subagent/model-selection-settings"
   config:
     enabled: true
     allowedModels:
       - provider: opencode-go
-        model: hy4-flash-free
+        model: deepseek-v4.1-flash
+      - provider: opencode-go
+        model: beam-free
 
 - insert:
     - id: mcp-github

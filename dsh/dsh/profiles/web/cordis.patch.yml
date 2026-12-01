@@ -234,16 +234,6 @@
             reasoningEfforts:
               off: none
               high: high
-          - id: hy4-flash-free
-            name: Hy4 Flash Free
-            contextWindow: 1048576
-            maxTokens: 65536
-            input:
-              - text
-              - image
-            reasoningEfforts:
-              off: none
-              high: high
           - id: longcat-2.5
             name: LongCat-2.5
             contextWindow: 1000000
@@ -597,8 +587,6 @@
       - provider: opencode-go
         model: beam-free
       - provider: opencode-go
-        model: hy4-flash-free
-      - provider: opencode-go
         model: iceman-contributor-free
       - provider: opencode-go
         model: deepseek-v4.1-flash
@@ -616,7 +604,7 @@
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
     provider: opencode-go
-    model: hy4-flash-free
+    model: deepseek-v4.1-flash
     reasoningEffort: high
 - id: opencode-console-mcp-reload
   disabled: true
