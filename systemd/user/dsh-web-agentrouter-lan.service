@@ -1,5 +1,5 @@
 [Unit]
-Description=DeepSeek Harness AgentRouter Web UI LAN forwarder
+Description=DeepSeek Harness AgentRouter Web UI tailnet forwarder
 Documentation=https://github.com/deepseek-ai/deepseek-harness
 After=dsh-web-agentrouter.service
 Requires=dsh-web-agentrouter.service
