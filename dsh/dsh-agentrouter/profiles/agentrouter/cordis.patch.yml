@@ -107,7 +107,9 @@
       danger-full-access:
         sandbox: danger-full-access
         approval: never
-    defaultPreset: danger-full-access
+    # 既定は workspace-write + ask。danger-full-access は全権が必要なときだけ
+    # UI で明示選択する（旧既定へ戻す場合は defaultPreset を明示的に変更する）。
+    defaultPreset: workspace-write
 
 # DeepSeek の web search は使用しない（調査は MCP の jarvis web_search を使う）
 - id: web-search-deepseek
