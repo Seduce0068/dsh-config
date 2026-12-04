@@ -62,7 +62,7 @@
 | `UxPlay` | ✓ | 2 | 89 | 0 | 0 | 0 |
 | `chrome-devtools-mcp` | ✓ | 70 | 273 | 1 | 0 | 0 |
 | `howdy-notifier` | ✓ | 1 | 4 | 0 | 0 | 0 |
-| `knowledge` | **✗** | 0 | 10 | 0 | 0 | 0 |
+| `<private-repo>` | **✗** | 0 | 10 | 0 | 0 | 0 |
 | `llama.cpp` | ✓ | 102 | 3765 | 3 | 0 | 0 |
 | `references/opencode` | ✓ | 30 | 5146 | 1 | 0 | 0 |
 | `repos/<account>/<private-repo>` | **✗** | 0 | 3 | 0 | 0 | 0 |
