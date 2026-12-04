@@ -1,4 +1,5 @@
-d35298495b5dbec46b49629d610e9b6531588756:.betterleaksignore:generic-credential-uri:2
-2d3022c6eff2c7d6f0115e0f8515e2cd43eaeba3:.betterleaksignore:generic-credential-uri:2
-fcf0fab440e0c0d53fa81ace7c359982a8242803:instructions/skills/test-spec/templates/integration-api.md:generic-credential-uri:263
-4aa971499e5a33727695e62e8d81f37e33634639:instructions/skills/test-spec/templates/integration-api.md:generic-credential-uri:263
+# 既知の false positive（2026-11-24 確認）
+# - 旧履歴の .betterleaksignore 注記に含まれたダミー資格情報の例
+# - 統合テスト用テンプレート内のダミー資格情報
+.betterleaksignore:generic-credential-uri:2
+instructions/skills/test-spec/templates/integration-api.md:generic-credential-uri:263
