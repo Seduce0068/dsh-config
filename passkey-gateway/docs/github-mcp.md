@@ -65,7 +65,7 @@
 ## 新規リポジトリ作成（2026-11-08 22:12）
 
 - `<account>/<private-repo>`（private）を作成し、ローカル初回コミットをpush。
-- `<account>/<private-repo>`（private）を作成し、旧`------`の壊れたremoteを置換してpush。
+- `<account>/<private-repo>`（private）を作成し、旧`<private-repo>`の壊れたremoteを置換してpush。
 
 ### 重要な制約（PATのスコープ）
 - 現在のfine-grained PATは**「選択したリポジトリ」**スコープのため、**新規作成した<count>リポジトリはAPI/MCPから見えない**（404）。
