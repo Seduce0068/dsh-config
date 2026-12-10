@@ -1,0 +1,20 @@
+- insert:
+    - id: spill-result
+      name: '@local/dsh-spill-result'
+      config:
+        enabled: true
+        spillDir: /tmp/dsh-spill
+        # First oversized result pays the rust-script build (cached afterwards).
+        # For a prebuilt binary, set spillCommand to its path and spillScript: ''.
+        spillCommand: rust-script
+        # Absolute path to tools/spill.rs from the dsh-config checkout (or to a
+        # prebuilt binary when spillCommand is set to it). Left empty here so no
+        # machine-specific path is committed; set it in the profile that enables
+        # this bundle.
+        spillScript: ''
+        maxLines: 120
+        maxBytes: 8192
+        headLines: 20
+        tailLines: 40
+        timeoutMs: 30000
+        excludeTools: []
