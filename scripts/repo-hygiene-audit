@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPOS_TSV="${HYGIENE_REPOS_TSV:-$HOME/.config/git-hygiene/repos.tsv}"
+PII_FILE="${HYGIENE_PII_PATTERNS_FILE:-$HOME/.config/git-hygiene/pii-patterns.txt}"
+ALLOWED_EMAIL_REGEX="${HYGIENE_ALLOWED_EMAIL_REGEX:-^[0-9]+\+[^@]+@users\.noreply\.github\.com$|^noreply@github\.com$}"
+OUT_DIR="${HYGIENE_OUT_DIR:-$HOME/.local/state/git-hygiene}"
+ONLY_REPO="${1:-}"
+
+mkdir -p "$OUT_DIR"
+REPORT="$OUT_DIR/audit-$(date +%Y%m%d-%H%M%S).md"
+WORK_ROOT="$(mktemp -d)"
+trap 'rm -rf "$WORK_ROOT"' EXIT
+
+find_betterleaks() {
+  local found
+  found=$(command -v betterleaks 2>/dev/null || true)
+  if [[ -z $found && -n ${HOME:-} && -x $HOME/.local/bin/betterleaks ]]; then
+    found=$HOME/.local/bin/betterleaks
+  fi
+  printf '%s' "$found"
+}
+
+betterleaks_bin="$(find_betterleaks)"
+[[ -n "$betterleaks_bin" ]] || { echo "betterleaks 未導入" >&2; exit 2; }
+command -v gh >/dev/null 2>&1 || { echo "gh CLI 未導入" >&2; exit 2; }
+[[ -r "$REPOS_TSV" ]] || { echo "台帳がありません: $REPOS_TSV" >&2; exit 2; }
+
+{
+  echo "# Repo Hygiene Audit ($(date -Is))"
+  echo ""
+  echo "| Repo | Tier | Refs | Identity | Betterleaks | PII(HEAD) | Status |"
+  echo "| :--- | :--- | ---: | :--- | :--- | :--- | :--- |"
+} > "$REPORT"
+
+failures=0
+
+while IFS=$'\t' read -r slug tier; do
+  [[ -z "${slug:-}" || "$slug" =~ ^# ]] && continue
+  if [[ -n "$ONLY_REPO" && "$slug" != "$ONLY_REPO" ]]; then
+    continue
+  fi
+  if [[ -z "$ONLY_REPO" && "${tier:-}" == "tier3" ]]; then
+    continue
+  fi
+
+  mirror_dir="$WORK_ROOT/${slug//\//__}.git"
+  work_dir="$WORK_ROOT/${slug//\//__}.work"
+  url="https://github.com/${slug}.git"
+
+  # fresh mirror clone（作業 clone の stale ref を信用しない）
+  if ! git clone --mirror --quiet "$url" "$mirror_dir" 2>/dev/null; then
+    echo "| ${slug} | ${tier} | - | ERR | ERR | ERR | CLONE_FAIL |" >> "$REPORT"
+    failures=$((failures + 1))
+    continue
+  fi
+
+  ref_count="$(git --git-dir="$mirror_dir" show-ref | wc -l | tr -d ' ')"
+
+  bad_id="$(git --git-dir="$mirror_dir" log --all --format='%H %ae %ce' | awk -v re="$ALLOWED_EMAIL_REGEX" '
+    $2 !~ re || $3 !~ re { c++ } END { print c+0 }
+  ')"
+
+  git clone --quiet "$mirror_dir" "$work_dir"
+  if "$betterleaks_bin" git --no-banner --redact --exit-code 1 "$work_dir" >/dev/null 2>&1; then
+    bl_res="OK"
+  else
+    bl_res="FAIL"
+  fi
+
+  pii_res="OK"
+  if [[ -r "$PII_FILE" ]] && grep -Eqv '^\s*(#|$)' "$PII_FILE"; then
+    if git -C "$work_dir" grep -I -E -f <(grep -Ev '^\s*(#|$)' "$PII_FILE") >/dev/null 2>&1; then
+      pii_res="FAIL"
+    fi
+  fi
+
+  status="PASS"
+  if [[ "$bad_id" != "0" || "$bl_res" != "OK" || "$pii_res" != "OK" ]]; then
+    status="FAIL"
+    failures=$((failures + 1))
+  fi
+
+  echo "| ${slug} | ${tier} | ${ref_count} | ${bad_id} | ${bl_res} | ${pii_res} | ${status} |" >> "$REPORT"
+  rm -rf "$mirror_dir" "$work_dir"
+done < "$REPOS_TSV"
+
+echo "Audit report: $REPORT (failures: $failures)"
+if [[ "$failures" -gt 0 ]]; then
+  command -v notify-send >/dev/null 2>&1 && notify-send "Repo Hygiene Audit" "違反が ${failures} 件見つかりました: ${REPORT}" || true
+  exit 1
+fi

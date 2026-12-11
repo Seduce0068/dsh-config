@@ -1,0 +1,6 @@
+[Unit]
+Description=Weekly Git Repository Hygiene Audit
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/repo-hygiene-audit
