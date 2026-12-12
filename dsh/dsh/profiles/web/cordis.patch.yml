@@ -143,7 +143,7 @@
     allowedModels:
       - provider: opencode-go
         model: beam-free
-      - provider: opencode-go
+      - provider: opencode-go-responses
         model: iceman-contributor-free
       - provider: opencode-go
         model: deepseek-v4.1-flash
@@ -162,6 +162,5 @@
   config:
     provider: opencode-go
     model: deepseek-v4.1-flash
-    reasoningEffort: high
 - id: opencode-console-mcp-reload
   disabled: true
