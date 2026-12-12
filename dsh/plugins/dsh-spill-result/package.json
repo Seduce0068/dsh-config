@@ -1,0 +1,22 @@
+{
+  "name": "@local/dsh-spill-result",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./lib/*.js": "./lib/*.js"
+  },
+  "files": [
+    "index.js",
+    "lib/pure.js",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {}
+}
