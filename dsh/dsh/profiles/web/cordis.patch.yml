@@ -142,11 +142,13 @@
     enabled: true
     allowedModels:
       - provider: opencode-go
-        model: beam-free
+        model: deepseek-v4.1-flash
+      - provider: opencode-go-responses
+        model: muse-ember-1.1-free
+      - provider: opencode-go-responses
+        model: subq-savant-1.4-free
       - provider: opencode-go-responses
         model: iceman-contributor-free
-      - provider: opencode-go
-        model: deepseek-v4.1-flash
 - id: subagent
   name: "@deepseek-ai/dsh-subagent"
   config:
