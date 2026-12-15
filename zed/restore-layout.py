@@ -33,7 +33,7 @@ import sys
 import time
 
 DB_PATH = os.path.expanduser("~/.local/share/zed/db/0-stable/db.sqlite")
-DEFAULT_WORKSPACE = "<home>/document/deepseek-harness/default-workspace"
+DEFAULT_WORKSPACE = os.path.expanduser("~/document/deepseek-harness/default-workspace")
 
 # Zed 1.28 の panel persistent_name / panel_key
 LAYOUT = {
@@ -48,7 +48,11 @@ LAYOUT = {
 
 def check_zed_stopped():
     import subprocess
-    r = subprocess.run(["pgrep", "-x", "zed-editor"], capture_output=True)
+    try:
+        r = subprocess.run(["pgrep", "-x", "zed-editor"], capture_output=True)
+    except FileNotFoundError:
+        print("エラー: pgrep が見つかりません。Zed が停止していることを確認してください。", file=sys.stderr)
+        sys.exit(1)
     if r.returncode == 0:
         print("警告: Zed が起動中です。停止してから実行してください:", file=sys.stderr)
         print("  pkill -x zed-editor; sleep 2", file=sys.stderr)
@@ -71,10 +75,15 @@ def restore_layout(workspace_path):
     con = sqlite3.connect(DB_PATH)
     cur = con.cursor()
 
-    # 対象ワークスペースの行を特定（paths カラムの部分一致）
+    # 対象ワークスペースの行を特定（paths カラムの部分一致; LIKE ワイルドカードをエスケープ）
+    escaped = (
+        workspace_path.replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+    )
     cur.execute(
-        "SELECT workspace_id, paths, left_dock_active_panel FROM workspaces WHERE paths LIKE ?",
-        (f"%{workspace_path}%",),
+        "SELECT workspace_id, paths, left_dock_active_panel FROM workspaces WHERE paths LIKE ? ESCAPE '\\'",
+        (f"%{escaped}%",),
     )
     rows = cur.fetchall()
     if not rows:
@@ -105,6 +114,9 @@ def main():
     print(f"DB: {DB_PATH}")
 
     check_zed_stopped()
+    if not os.path.isfile(DB_PATH):
+        print(f"エラー: Zed DB が見つかりません: {DB_PATH}", file=sys.stderr)
+        sys.exit(1)
     backup_db()
     restore_layout(workspace_path)
     print("完了: Zed を起動すると3ペイン（左=Project / 右=Agent / 下=Terminal）が復元されます。")
