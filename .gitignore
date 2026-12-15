@@ -6,3 +6,6 @@
 *.key
 *.pem
 *.db
+# 名前.env 形式（compose env_file 等。*.env.example は追跡可）
+*.env
+!*.env.example
