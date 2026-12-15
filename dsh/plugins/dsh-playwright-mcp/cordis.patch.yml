@@ -7,7 +7,7 @@
         command: npx
         args:
           - -y
-          - '@playwright/mcp@latest'
+          - '@playwright/mcp@0.0.87'
           - --browser
           - chromium
           - --headless

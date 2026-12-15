@@ -503,7 +503,7 @@ export function apply(ctx, config) {
     }
   })
 
-  log.info(`ntfy notifier ready (server=${base}, topic=${cfg.topic === '' ? '<unset>' : cfg.topic})`)
+  log.info(`ntfy notifier ready (server=${base}, topic=${cfg.topic === '' ? '<unset>' : '<set>'})`)
 }
 
 export default { name: 'dsh-ntfy-notify', inject, Config, apply }

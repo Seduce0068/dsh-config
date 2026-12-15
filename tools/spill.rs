@@ -295,6 +295,11 @@ fn write_spill(
     stderr_lines: usize,
 ) -> io::Result<PathBuf> {
     fs::create_dir_all(&cfg.spill_dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = fs::set_permissions(&cfg.spill_dir, fs::Permissions::from_mode(0o700));
+    }
     let stamp = format_timestamp_utc(now_epoch_secs());
     let mut last_err: Option<io::Error> = None;
     for attempt in 0..100u32 {
@@ -305,7 +310,14 @@ fn write_spill(
         };
         let name = format!("{stamp}-{}{suffix}.log", cfg.label);
         let path = cfg.spill_dir.join(&name);
-        let mut file = match OpenOptions::new().write(true).create_new(true).open(&path) {
+        let mut opts = OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut file = match opts.open(&path) {
             Ok(f) => f,
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
                 last_err = Some(e);

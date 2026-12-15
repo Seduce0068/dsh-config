@@ -21,6 +21,7 @@ fi
 fail=0
 python3 - "$repo" "$mode" "$target" <<'PY' || fail=1
 import json, pathlib, re, sys
+import sys
 mode = sys.argv[2]
 target = pathlib.Path(sys.argv[3])
 root = target if mode == 'restored' else pathlib.Path(sys.argv[1])
@@ -74,7 +75,8 @@ try:
         except Exception as e:
             bad.append(f'YAML {p.relative_to(root)}: {str(e)[:60]}')
 except ImportError:
-    pass
+    print('PyYAML is required for YAML validation', file=sys.stderr)
+    sys.exit(1)
 
 md_files = [p for p in root.rglob('*.md')
             if not ({'node_modules', '.git'} & set(p.parts))]
