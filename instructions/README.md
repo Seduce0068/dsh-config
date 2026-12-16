@@ -17,7 +17,7 @@
 
 ## バックアップ（2026-11-09 追加）
 - `AGENTS/`: 個人・ツール別AGENTS.mdのコピー（sanitized）
-- `skills/`: 個人Skillsのコピー（canonical: `~/.config/opencode/skills`）
+- `skills/`: 個人Skillsのコピー（canonical: `~/.agents/skills`）
 - これらは復元用の控え。正本は各ホームのファイル。
 
 ## 自動同期

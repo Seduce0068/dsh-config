@@ -23,6 +23,10 @@ for a in "$@"; do
 done
 
 copy() { # src dst
+  if [ ! -f "$1" ]; then
+    echo "  [省略] ソースなし: $1"
+    return 0
+  fi
   if diff -q "$1" "$2" >/dev/null 2>&1; then
     echo "  [同一] ${2#"$repo"/}"
   else
@@ -37,10 +41,11 @@ copy "$home_dir/.codex/AGENTS.md" "$repo/instructions/AGENTS/codex-AGENTS.md"
 copy "$home_dir/.agents/AGENTS.md" "$repo/instructions/AGENTS/agents-AGENTS.md"
 copy "$home_dir/document/deepseek-harness/default-workspace/AGENTS.md" "$repo/instructions/AGENTS/workspace-AGENTS.md"
 
-echo "== Skills (canonical: ~/.config/opencode/skills) =="
-src="$home_dir/.config/opencode/skills"
+src="${SKILLS_SRC_DIR:-$home_dir/.agents/skills}"
+echo "== Skills (canonical: ~/.agents/skills) =="
 if [ -d "$src" ]; then
   for d in "$src"/*/; do
+    [ -d "$d" ] || continue
     n=$(basename "$d")
     if diff -rq "$d" "$repo/instructions/skills/$n" >/dev/null 2>&1; then
       echo "  [同一] skills/$n"
@@ -68,8 +73,12 @@ print('  secret hits:', len(hits))
 if hits: sys.exit(2)
 PY
   if [ "$commit" -eq 1 ]; then
+    author_name="${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name 2>/dev/null || true)}"
+    author_email="${GIT_AUTHOR_EMAIL:-$(git -C "$repo" config user.email 2>/dev/null || true)}"
+    author_name="${author_name:-automation}"
+    author_email="${author_email:-noreply@github.com}"
     (cd "$repo" && git add instructions \
-      && git -c user.name="${GIT_AUTHOR_NAME:-user}" -c user.email="${GIT_AUTHOR_EMAIL:-<user>@example.invalid}" \
+      && git -c user.name="$author_name" -c user.email="$author_email" \
         commit -q -m "chore(instructions): 自動同期" || echo "  変更なし")
   fi
   if [ "$push" -eq 1 ]; then

@@ -55,13 +55,25 @@ while IFS=$'\t' read -r slug tier; do
     continue
   fi
 
-  ref_count="$(git --git-dir="$mirror_dir" show-ref | wc -l | tr -d ' ')"
+  # 空リポジトリでは git show-ref が exit 1 を返すため pipefail で中断しないよう捕捉する
+  refs_out="$(git --git-dir="$mirror_dir" show-ref || true)"
+  if [[ -z "$refs_out" ]]; then
+    echo "| ${slug} | ${tier} | 0 | 0 | SKIP | SKIP | PASS |" >> "$REPORT"
+    rm -rf "$mirror_dir" "$work_dir"
+    continue
+  fi
+  ref_count="$(printf '%s\n' "$refs_out" | wc -l | tr -d ' ')"
 
   bad_id="$(git --git-dir="$mirror_dir" log --all --format='%H %ae %ce' | awk -v re="$ALLOWED_EMAIL_REGEX" '
     $2 !~ re || $3 !~ re { c++ } END { print c+0 }
   ')"
 
-  git clone --quiet "$mirror_dir" "$work_dir"
+  if ! git clone --quiet "$mirror_dir" "$work_dir" 2>/dev/null; then
+    echo "| ${slug} | ${tier} | ${ref_count} | ${bad_id} | ERR | ERR | CLONE_FAIL |" >> "$REPORT"
+    failures=$((failures + 1))
+    rm -rf "$mirror_dir" "$work_dir"
+    continue
+  fi
   if "$betterleaks_bin" git --no-banner --redact --exit-code 1 "$work_dir" >/dev/null 2>&1; then
     bl_res="OK"
   else
