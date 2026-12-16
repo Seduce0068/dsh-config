@@ -22,26 +22,46 @@ if [ ! -e "/dev/disk/by-uuid/$uuid" ]; then
 fi
 
 mkdir -p "$root/backup"
-stage="$(mktemp -d "$root/backup/.stage.XXXXXX")"
+if ! stage="$(mktemp -d "$root/backup/.stage.XXXXXX")" || [ -z "$stage" ]; then
+	log_line "FAIL: mktemp stage"
+	exit 1
+fi
 trap 'rm -rf "$stage"; cleanup' EXIT
 chmod 700 "$stage"
 ts="$(date +%Y%m%d-%H%M%S)"
 name="auto-$ts"
 
 # 1. Pocket ID DB の整合スナップショット（無停止）
-python3 - "$root/register/data/pocket-id.db" "$stage/pocket-id.db" <<'PY'
-import sqlite3, sys
-src = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
-dst = sqlite3.connect(sys.argv[2])
-with dst:
-    src.backup(dst)
-dst.close(); src.close()
+if ! python3 - "$root/register/data/pocket-id.db" "$stage/pocket-id.db" <<'PY'
+import os, sqlite3, sys, urllib.parse
+src_path, dst_path = sys.argv[1], sys.argv[2]
+if not os.path.isfile(src_path) or os.path.getsize(src_path) == 0:
+    sys.exit(1)
+uri = f"file:{urllib.parse.quote(os.path.abspath(src_path), safe='/')}?mode=ro"
+src = sqlite3.connect(uri, uri=True)
+dst = sqlite3.connect(dst_path)
+try:
+    with dst:
+        src.backup(dst)
+finally:
+    dst.close()
+    src.close()
 PY
+then
+	log_line "FAIL: db backup"
+	exit 1
+fi
 if ! python3 - "$stage/pocket-id.db" <<'PY'
-import sqlite3, sys
-con = sqlite3.connect(sys.argv[1])
-ok = con.execute("pragma integrity_check").fetchone()[0]
-con.close()
+import os, sqlite3, sys, urllib.parse
+db_path = sys.argv[1]
+if not os.path.isfile(db_path) or os.path.getsize(db_path) == 0:
+    sys.exit(1)
+uri = f"file:{urllib.parse.quote(os.path.abspath(db_path), safe='/')}?mode=ro"
+con = sqlite3.connect(uri, uri=True)
+try:
+    ok = con.execute("pragma integrity_check").fetchone()[0]
+finally:
+    con.close()
 sys.exit(0 if ok == "ok" else 1)
 PY
 then
@@ -146,7 +166,10 @@ DSH 自動バックアップ（秘密・会話履歴を含む）
 注意: 共有・アップロード禁止。ディスクを物理的に保護すること。
 EOF
 
-( cd "$stage" && sha256sum config.tar.gz repos.tar.gz pocket-id.db state.txt README-RESTORE.txt >SHA256SUMS )
+if ! ( cd "$stage" && sha256sum config.tar.gz repos.tar.gz pocket-id.db state.txt README-RESTORE.txt >SHA256SUMS ); then
+	log_line "FAIL: sha256sum"
+	exit 1
+fi
 chmod -R go-rwx "$stage"
 
 # 4-5. 書き込みと検証（root-helper に固定操作を委譲）
