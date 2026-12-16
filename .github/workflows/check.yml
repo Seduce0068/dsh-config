@@ -26,6 +26,15 @@ jobs:
         run: |
           python3 -m pip install --quiet pyyaml
           bash tools/check-config.sh
+      - name: Version pins match versions.md
+        run: |
+          set -euo pipefail
+          expected=$(sed -n 's/^dsh:[[:space:]]*//p' dsh/versions.md | head -n 1)
+          [ -n "$expected" ] || { echo "::error::versions.md has no dsh entry"; exit 1; }
+          actual=$(grep -oE '"@deepseek-ai/[^"]+":[[:space:]]*"[^"]+"' dsh/dsh/profiles/web/package.json | sed -E 's/.*:[[:space:]]*"//; s/"$//' | sort -u)
+          echo "versions.md dsh: ${expected}"
+          echo "package.json @deepseek-ai pins: ${actual}"
+          [ "$(printf '%s\n' "$actual" | wc -l)" -eq 1 ] && [ "$actual" = "$expected" ] || { echo "::error::package.json @deepseek-ai pins drift from versions.md"; exit 1; }
       - name: Secret scan (tracked files)
         run: |
           python3 - <<'PY'

@@ -11,8 +11,8 @@ Usage: bash tools/install.sh [options]
 
 Options:
   --apply             実際にインストールする（既定は dry-run）
-  --node-version V    Node バージョン（既定: nodejs.org の最新 LTS を動的取得）
-  --dsh-version V     DSH バージョン（既定: latest。alpha 等も指定可）
+  --node-version V    Node バージョン（既定: dsh/versions.md の node。無ければ最新 LTS を動的取得）
+  --dsh-version V     DSH バージョン（既定: dsh/versions.md の dsh。alpha 等も指定可）
   --node-only         Node のみ導入
   --dsh-only          DSH のみ導入
   -h, --help          このヘルプ
@@ -27,8 +27,8 @@ Options:
     $HOME/.local/bin に symlink を張る。PATH は自動変更しない。
    - DSH 更新後に稼働中の dsh-web-agentrouter を即時再起動すると
      セッションが切れる。予約リスタートを使うこと。
-   - 現在の実効環境は alpha タグ（0.2.3-alpha.3）。再現には
-     --dsh-version alpha を明示（既定 latest は 0.2.2-rc.5）。
+   - 既定値は dsh/versions.md の記載版（再現の正）を使う。
+     浮動する latest / 最新 LTS には倒さない（明示指定で上書き可）。
    - alpha 系は Node ^24.22.3 || >=26.13.1 を要求。
      --node-version 固定時はこの範囲を満たすこと。
    - dsh-config のリストア手順は README.md と passkey-gateway/docs/ を参照。
@@ -63,6 +63,20 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
+
+# 既定値は versions.md（再現の正）から導出する。浮動タグ・最新LTSには倒さない。
+VERSIONS_FILE="${VERSIONS_FILE:-$(dirname "$0")/../dsh/versions.md}"
+if [[ -f "$VERSIONS_FILE" ]]; then
+  if [[ "$DSH_VERSION" == "latest" ]]; then
+    _v=$(sed -n 's/^dsh:[[:space:]]*//p' "$VERSIONS_FILE" | head -n 1)
+    [[ -n "$_v" ]] && DSH_VERSION="$_v"
+  fi
+  if [[ -z "$NODE_VERSION" ]]; then
+    _v=$(sed -n 's/^node:[[:space:]]*v\?//p' "$VERSIONS_FILE" | head -n 1)
+    [[ -n "$_v" ]] && NODE_VERSION="$_v"
+  fi
+  unset _v
+fi
 
 log() { printf '%s\n' "$*"; }
 run() {

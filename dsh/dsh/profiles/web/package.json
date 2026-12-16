@@ -39,10 +39,10 @@
     }
   },
   "dependencies": {
-    "@deepseek-ai/dsh-experimental-session-search": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-experimental-terminal-bundle": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-subagent-claude-code": "0.2.3-alpha.2",
-    "@deepseek-ai/dsh-subagent-codex": "0.2.3-alpha.2",
+    "@deepseek-ai/dsh-experimental-session-search": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-experimental-terminal-bundle": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-subagent-claude-code": "0.2.3-alpha.3",
+    "@deepseek-ai/dsh-subagent-codex": "0.2.3-alpha.3",
     "@klarkxy/dsh-current-title": "^0.3.11",
     "@klarkxy/dsh-git-commit": "^0.3.11",
     "@klarkxy/dsh-web-search-manager": "^0.4.1",
