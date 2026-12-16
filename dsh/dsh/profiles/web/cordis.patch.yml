@@ -144,7 +144,7 @@
       - provider: opencode-go
         model: deepseek-v4.1-flash
       - provider: opencode-go-responses
-        model: muse-ember-1.1-free
+        model: muse-ember-1.1
       - provider: opencode-go-responses
         model: subq-savant-1.4-free
       - provider: opencode-go-responses
@@ -163,6 +163,6 @@
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
     provider: opencode-go-responses
-    model: muse-ember-1.1-free
+    model: muse-ember-1.1
 - id: opencode-console-mcp-reload
   disabled: true
