@@ -38,7 +38,7 @@ EOF
 APPLY=0
 NODE_ONLY=0
 DSH_ONLY=0
-DSH_VERSION="latest"
+DSH_VERSION=""
 NODE_VERSION=""
 NODE_INSTALL_DIR="${NODE_INSTALL_DIR:-$HOME/.local/node}"
 
@@ -67,7 +67,7 @@ done
 # 既定値は versions.md（再現の正）から導出する。浮動タグ・最新LTSには倒さない。
 VERSIONS_FILE="${VERSIONS_FILE:-$(dirname "$0")/../dsh/versions.md}"
 if [[ -f "$VERSIONS_FILE" ]]; then
-  if [[ "$DSH_VERSION" == "latest" ]]; then
+  if [[ -z "$DSH_VERSION" ]]; then
     _v=$(sed -n 's/^dsh:[[:space:]]*//p' "$VERSIONS_FILE" | head -n 1)
     [[ -n "$_v" ]] && DSH_VERSION="$_v"
   fi
@@ -77,6 +77,7 @@ if [[ -f "$VERSIONS_FILE" ]]; then
   fi
   unset _v
 fi
+DSH_VERSION="${DSH_VERSION:-latest}"
 
 log() { printf '%s\n' "$*"; }
 run() {

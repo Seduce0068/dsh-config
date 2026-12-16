@@ -8,9 +8,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   static:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -18,10 +23,17 @@ jobs:
           persist-credentials: false
       - name: Shell syntax
         run: |
-          bash -n tools/export-instructions.sh
-          bash -n tools/check-config.sh
-          bash -n tools/install.sh
-          bash -n tools/test-spill.sh
+          set -euo pipefail
+          for f in \
+            tools/*.sh \
+            local-bin/*.sh \
+            scripts/bootstrap-repo.sh \
+            scripts/generate-repo-inventory \
+            scripts/repo-hygiene-audit \
+            passkey-gateway/scripts/*.sh \
+            zed/local-bin/*; do
+            bash -n "$f"
+          done
       - name: Config & link check
         run: |
           python3 -m pip install --quiet pyyaml
@@ -63,6 +75,7 @@ jobs:
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: "1.26"
+          cache: false
       - name: Install Betterleaks v1.10.1
         run: |
           set -euo pipefail
@@ -71,12 +84,13 @@ jobs:
       - name: Secret scan (Betterleaks full history, final gate)
         run: |
           set -euo pipefail
-          "$(go env GOPATH)/bin/betterleaks" git --no-banner --redact .
+          "$(go env GOPATH)/bin/betterleaks" git --no-banner --redact --exit-code 1 .
 
   # 長大ツール出力の退避（spill）ラッパーと、その参照プラグインの検証。
   # rust-script を導入して実スポーンまで確認する。
   spill:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
