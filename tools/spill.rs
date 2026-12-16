@@ -77,6 +77,7 @@ impl Default for Config {
             head_lines: DEFAULT_HEAD_LINES,
             tail_lines: DEFAULT_TAIL_LINES,
             spill_dir: env::var_os("DSH_SPILL_DIR")
+                .filter(|v| !v.is_empty())
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(DEFAULT_SPILL_DIR)),
             retention_hours: DEFAULT_RETENTION_HOURS,
@@ -273,7 +274,7 @@ fn cleanup_counting(spill_dir: &Path, retention_hours: u64) -> usize {
         if entry.path().extension().and_then(|e| e.to_str()) != Some("log") {
             continue;
         }
-        let modified = match entry.metadata().and_then(|m| m.modified()) {
+        let modified = match fs::symlink_metadata(entry.path()).and_then(|m| m.modified()) {
             Ok(m) => m,
             Err(_) => continue,
         };
