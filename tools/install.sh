@@ -124,6 +124,7 @@ install_node() {
     [[ -e "${target}/bin/${bin}" ]] && ln -sfn "${target}/bin/${bin}" "$HOME/.local/bin/${bin}"
   done
   log "installed: $("${target}"/bin/node --version)"
+  rm -rf "$tmp"
   trap - RETURN
 }
 
