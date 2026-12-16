@@ -79,12 +79,24 @@ export function runSpillFilter(text, cfg, label) {
     }
     const chunks = { stdout: [], stderr: [] }
     let collected = 0
+    let overflowed = false
+    let timedOut = false
+    let settled = false
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(value)
+    }
     const timer = setTimeout(() => {
+      timedOut = true
       try { child.kill('SIGKILL') } catch { /* already gone */ }
     }, cfg.timeoutMs)
     const collect = (key) => (chunk) => {
+      if (overflowed) return
       collected += chunk.length
       if (collected > 1024 * 1024) {
+        overflowed = true
         try { child.kill('SIGKILL') } catch { /* already gone */ }
         return
       }
@@ -93,16 +105,14 @@ export function runSpillFilter(text, cfg, label) {
     child.stdout.on('data', collect('stdout'))
     child.stderr.on('data', collect('stderr'))
     child.on('error', () => {
-      clearTimeout(timer)
-      resolve(null)
+      finish(null)
     })
     child.on('close', (code) => {
-      clearTimeout(timer)
-      if (code !== 0) {
-        resolve(null)
+      if (code !== 0 || overflowed || timedOut) {
+        finish(null)
         return
       }
-      resolve({
+      finish({
         stdout: Buffer.concat(chunks.stdout).toString('utf8'),
         stderr: Buffer.concat(chunks.stderr).toString('utf8'),
       })
