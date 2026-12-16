@@ -55,6 +55,7 @@ publish-backup)
 collect-sudoers)
 	# 使い方: collect-sudoers <dest-dir>   sudoers方針を復旧用に退避
 	dest="${2:?dest required}"
+	TARGET_USER="${SUDO_USER:-$(id -un)}"
 	[ -d "$dest" ] || die "dest dir missing"
 	mkdir -p "$dest/sudoers.d"
 	chown "$TARGET_USER:$TARGET_USER" "$dest/sudoers.d"

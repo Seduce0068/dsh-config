@@ -72,7 +72,10 @@ tar -C / -czf "$stage/repos.tar.gz" \
 	"home/testuser/.openclaw/workspace" \
 	"home/testuser/.codex/memories" \
 	2>/dev/null || true
-sudo -n /usr/local/sbin/dsh-root-helper collect-sudoers "$stage" || true
+if ! sudo -n /usr/local/sbin/dsh-root-helper collect-sudoers "$stage"; then
+	echo "collect-sudoers failed; sudoers will NOT be backed up" >&2
+	exit 1
+fi
 
 # 2. 設定とDSHデータのアーカイブ
 tar -C / -czf "$stage/config.tar.gz" \

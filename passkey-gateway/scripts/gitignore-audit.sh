@@ -72,7 +72,7 @@ for p in sorted(cands):
         try: txt = fp.read_text(errors='ignore')
         except Exception: continue
         m = SECRET_PAT.search(txt)
-        if m: leaked.append((f, m.group(0)[:8] + '...'))
+        if m: leaked.append((f, 'secret-like'))
         if len(leaked) >= 5: break
     rows.append(dict(path=name, repo=str(p), remote=git(p,'remote','get-url','origin'), branch=git(p,'branch','--show-current'),
                      gi=bool(gi_lines), gi_count=len(gi_lines), tracked=len(tracked),
@@ -95,7 +95,7 @@ lines.append('')
 lines.append('## 1. 重大（追跡されている秘匿系ファイル）\n')
 crit = [r for r in rows if r['n_sens'] > 0 or r['leaked']]
 if crit:
-    lines.append('| リポジトリ | 追跡秘匿ファイル | 内容の秘匿値 |')
+    lines.append('| リポジトリ | 追跡秘匿ファイル | 検出（値そのものは記録しない） |')
     lines.append('|---|---|---|')
     for r in crit:
         lines.append(f"| `{r['path']}` | {', '.join(f'`{x}`' for x in r['tracked_sens']) or '-'} | {', '.join(f'`{x[0]}`' for x in r['leaked']) or '-'} |")

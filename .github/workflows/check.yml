@@ -23,7 +23,9 @@ jobs:
           bash -n tools/install.sh
           bash -n tools/test-spill.sh
       - name: Config & link check
-        run: bash tools/check-config.sh
+        run: |
+          python3 -m pip install --quiet pyyaml
+          bash tools/check-config.sh
       - name: Secret scan (tracked files)
         run: |
           python3 - <<'PY'

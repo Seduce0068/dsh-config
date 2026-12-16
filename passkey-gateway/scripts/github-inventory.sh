@@ -9,7 +9,9 @@ token=$(grep -oE '^GITHUB_MCP_TOKEN=.*' "$env_file" 2>/dev/null | cut -d= -f2-)
 if [ -z "${token:-}" ]; then
 	echo "GITHUB_MCP_TOKEN が見つかりません" >&2; exit 1
 fi
-gh=/tmp/gh-inventory-$$.json
+gh="$(mktemp)"
+chmod 600 "$gh"
+trap 'rm -f "$gh"' EXIT
 # トークンはstdin経由（argvに出さない）
 printf 'header = "Authorization: Bearer %s"\nheader = "Accept: application/vnd.github+json"\nuser-agent = "dsh-inventory"\nurl = "https://api.github.com/user/repos?per_page=100&affiliation=owner&sort=updated"\n' "$token" | curl -q --noproxy '*' -sS -K - -o "$gh" || { echo "GitHub API 失敗" >&2; rm -f "$gh"; exit 1; }
 unset token
