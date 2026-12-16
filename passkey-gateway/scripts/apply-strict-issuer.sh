@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # issuer検証を厳格化し、失敗時は自動で元に戻す。GUI(:8445)の短時間断を伴う。
 set -uo pipefail
-root=<home>/document/deepseek-harness/default-workspace/passkey-gateway
+root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 log="$root/docs/strict-issuer-apply.log"
+mkdir -p "$(dirname "$log")"
 cd "$root/trial" || exit 1
-backup="$(ls -1t compose.trial.yaml.bak-* | head -n 1)"
+backup="$(ls -1t compose.trial.yaml.bak-* 2>/dev/null | head -n 1 || true)"
+if [ -z "$backup" ] || [ ! -f "$backup" ]; then
+  echo "FAIL: backup compose.trial.yaml.bak-* not found" >&2
+  exit 1
+fi
 up() { docker compose -p dsh-passkey-trial --project-directory "$root/trial" -f compose.trial.yaml -f compose.trial.override.yaml up -d --force-recreate "$@" >/dev/null 2>&1; }
 wait_ping() { local port=$1; for _ in $(seq 1 40); do [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:$port/ping" 2>/dev/null)" = 200 ] && return 0; sleep 1; done; return 1; }
 {

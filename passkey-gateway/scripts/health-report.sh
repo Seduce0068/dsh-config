@@ -14,6 +14,7 @@ code()  { curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 4 "
 codeh() { curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 4 -H "Host: $2" "$1" 2>/dev/null || echo 000; }
 
 report="$(mktemp)"
+trap 'rm -f "$report"' EXIT
 {
 	printf '\n===== %s =====\n' "$(date -Is)"
 	# ゲート
@@ -47,8 +48,7 @@ report="$(mktemp)"
 	n=$(tailscale serve status --json 2>/dev/null | python3 -c 'import json,sys;print(len(json.load(sys.stdin).get("Web",{})))' 2>/dev/null || echo 0)
 	[ "$n" = 3 ] && ok "serve mappings" "$n" || wrn "serve mappings" "$n"
 	# 証明書
-	if [ -f "$root/../.dsh/certs/cert.pem" ]; then :; fi
-	cert=<home>/.dsh/certs/cert.pem
+	cert="<home>/.dsh/certs/cert.pem"
 	if [ -f "$cert" ]; then
 		end=$(openssl x509 -in "$cert" -noout -enddate 2>/dev/null | cut -d= -f2)
 		days=$(( ( $(date -d "$end" +%s 2>/dev/null || echo 0) - $(date +%s) ) / 86400 ))
@@ -88,6 +88,7 @@ cat "$report"
 {
 	printf 'SUMMARY: warn=%d fail=%d\n' "$warn" "$fail"
 } >>"$report"
+mkdir -p "$(dirname "$log")"
 # ローテーション（最大512KB）
 if [ -f "$log" ] && [ "$(stat -c %s "$log")" -gt 524288 ]; then tail -n 300 "$log" >"$log.tmp" && mv "$log.tmp" "$log"; fi
 cat "$report" >>"$log"

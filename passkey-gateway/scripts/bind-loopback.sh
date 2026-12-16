@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
 # 内部Caddyの待受をループバック限定にし、失敗時は自動で戻す。
 set -uo pipefail
-root=<home>/document/deepseek-harness/default-workspace/passkey-gateway
+root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 log="$root/docs/bind-loopback.log"
+mkdir -p "$(dirname "$log")"
 cd "$root/trial" || exit 1
-backup="$(ls -1t caddy/Caddyfile.staging.bak-* | head -n 1)"
+backup="$(ls -1t caddy/Caddyfile.staging.bak-* 2>/dev/null | head -n 1 || true)"
+if [ -z "$backup" ] || [ ! -f "$backup" ]; then
+  echo "FAIL: backup caddy/Caddyfile.staging.bak-* not found" >&2
+  exit 1
+fi
 recreate() { docker compose -p dsh-passkey-trial --project-directory "$root/trial" -f compose.trial.yaml -f compose.trial.override.yaml up -d --force-recreate caddy >/dev/null 2>&1; }
 {
 echo "bind-loopback start $(date -Is)"
