@@ -9,3 +9,19 @@
 # 名前.env 形式（compose env_file 等。*.env.example は追跡可）
 *.env
 !*.env.example
+# SAFETY.md「完全に除外」宣言の強制（セッション/会話履歴・inbox・ログ）
+inbox/
+sessions/
+storages/
+*.log
+# 認証情報ファイル（資格情報JSON・秘密鍵バンドル等）
+service*.json
+service.json
+opencode.jsonc
+auth.json
+.netrc
+*.crt
+*.p12
+*.pfx
+id_rsa
+id_ed25519
