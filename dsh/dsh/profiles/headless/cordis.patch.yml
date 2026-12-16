@@ -1,12 +1,11 @@
-# headless プロファイル: 既定モデルを opencode-go-responses / muse-ember-1.1-free（reasoningEffort: max）にする。
+# headless プロファイル: 既定モデルを opencode-go / deepseek-v4.1-flash（reasoningEffort はデフォルト）にする。
 # headless は既定で managed credential store を無効化するため、認証は起動環境
 # （~/.config/opencode/dsh.env を source するか、$DSH_HOME/.env）から供給する。
 # 参考: @deepseek-ai/dsh-headless README「Credentials」
 - id: agent-default-model
   config:
-    provider: opencode-go-responses
-    model: muse-ember-1.1-free
-    reasoningEffort: max
+    provider: opencode-go
+    model: deepseek-v4.1-flash
 
 # DeepSeek の web search は使用しない（調査は MCP の jarvis web_search を使う）
 - id: web-search-deepseek
