@@ -38,6 +38,7 @@
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
+use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -76,6 +77,7 @@ impl Default for Config {
             head_lines: DEFAULT_HEAD_LINES,
             tail_lines: DEFAULT_TAIL_LINES,
             spill_dir: env::var_os("DSH_SPILL_DIR")
+                .filter(|v| !v.is_empty())
                 .map(PathBuf::from)
                 .unwrap_or_else(|| PathBuf::from(DEFAULT_SPILL_DIR)),
             retention_hours: DEFAULT_RETENTION_HOURS,
@@ -269,7 +271,10 @@ fn cleanup_counting(spill_dir: &Path, retention_hours: u64) -> usize {
         if !is_file {
             continue;
         }
-        let modified = match entry.metadata().and_then(|m| m.modified()) {
+        if entry.path().extension().and_then(|e| e.to_str()) != Some("log") {
+            continue;
+        }
+        let modified = match fs::symlink_metadata(entry.path()).and_then(|m| m.modified()) {
             Ok(m) => m,
             Err(_) => continue,
         };
@@ -294,7 +299,7 @@ fn write_spill(
     stdout_lines: usize,
     stderr_lines: usize,
 ) -> io::Result<PathBuf> {
-    fs::create_dir_all(&cfg.spill_dir)?;
+    fs::DirBuilder::new().recursive(true).mode(0o700).create(&cfg.spill_dir)?;
     let stamp = format_timestamp_utc(now_epoch_secs());
     let mut last_err: Option<io::Error> = None;
     for attempt in 0..100u32 {
@@ -305,7 +310,7 @@ fn write_spill(
         };
         let name = format!("{stamp}-{}{suffix}.log", cfg.label);
         let path = cfg.spill_dir.join(&name);
-        let mut file = match OpenOptions::new().write(true).create_new(true).open(&path) {
+        let mut file = match OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path) {
             Ok(f) => f,
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
                 last_err = Some(e);
@@ -378,7 +383,7 @@ fn excerpt_text(text: &str, budget: usize, head_lines: usize, tail_lines: usize)
     let mut head = String::new();
     for line in lines.iter().take(head_lines) {
         if head.is_empty() && line.len() + 1 > head_budget {
-            head.push_str(truncate_prefix(line, head_budget));
+            head.push_str(truncate_prefix(line, head_budget.saturating_sub(1)));
             head.push('\n');
             break;
         }
@@ -394,7 +399,7 @@ fn excerpt_text(text: &str, budget: usize, head_lines: usize, tail_lines: usize)
     let mut tail_len = 0usize;
     for line in lines.iter().rev().take(tail_lines) {
         if tail_rev.is_empty() && line.len() + 1 > tail_budget {
-            tail_rev.push(truncate_suffix(line, tail_budget));
+            tail_rev.push(truncate_suffix(line, tail_budget.saturating_sub(1)));
             break;
         }
         let extra = line.len() + 1;
