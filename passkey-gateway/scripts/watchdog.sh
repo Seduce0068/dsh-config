@@ -30,10 +30,10 @@ healthy() {
 serve_healthy() {
 	local H="<host>.<tailnet>" json
 	json="$(tailscale serve status --json 2>/dev/null)" || return 1
-	printf '%s' "$json" | python3 - "$H" <<'PY' 2>/dev/null
-import json, sys
+	SERVE_JSON="$json" python3 - "$H" <<'PY' 2>/dev/null
+import json, os, sys
 h = sys.argv[1]
-d = json.load(sys.stdin)
+d = json.loads(os.environ['SERVE_JSON'])
 web = d.get('Web', {})
 need = {f'{h}:443': 'http://127.0.0.1:18890', f'{h}:8443': 'http://127.0.0.1:14443', f'{h}:8445': 'http://127.0.0.1:14445'}
 ok = all(web.get(k, {}).get('Handlers', {}).get('/', {}).get('Proxy') == v for k, v in need.items())
