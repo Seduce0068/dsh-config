@@ -40,7 +40,7 @@ publish-backup)
 	# 使い方: publish-backup <stage-dir> <name>
 	src="${2:?stage-dir required}"
 	name="${3:?name required}"
-	[[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid name"
+	[[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] && [[ "$name" != "." ]] && [[ "$name" != ".." ]] || die "invalid name"
 	[ -d "$src" ] || die "stage dir missing"
 	ensure_mounted_rw
 	trap umount_if_mounted EXIT
@@ -50,7 +50,8 @@ publish-backup)
 	sync
 	( cd "$dest" && sha256sum -c SHA256SUMS >/dev/null ) || die "hash mismatch"
 	# 世代管理（auto-* のみ）
-	ls -1dt "$MNT/$BKROOT"/auto-* 2>/dev/null | tail -n +$((KEEP+1)) | xargs -r rm -rf
+	find "$MNT/$BKROOT" -mindepth 1 -maxdepth 1 -name 'auto-*' -printf '%T@\t%p\0' 2>/dev/null \
+		| sort -znr | cut -zf2- | tail -zn +"$((KEEP+1))" | xargs -0 -r rm -rf --
 	;;
 collect-sudoers)
 	# 使い方: collect-sudoers <dest-dir>   sudoers方針を復旧用に退避
@@ -75,9 +76,22 @@ ufw-status)
 	;;
 verify-backup)
 	dir="${2:?dir required}"
+	[[ "$dir" =~ ^[A-Za-z0-9._/-]+$ ]] || die "invalid dir"
+	[[ "$dir" != /* ]] || die "absolute dir not allowed"
+	[[ "$dir" != "." ]] && [[ "$dir" != ".." ]] || die "invalid dir"
+	case "/$dir/" in
+		*/../*|*/./*) die "path traversal not allowed" ;;
+	esac
 	ensure_mounted_ro
 	trap umount_if_mounted EXIT
-	( cd "$MNT/$dir" && sha256sum -c SHA256SUMS )
+	resolved_mnt="$(realpath -m -- "$MNT")"
+	resolved_target="$(realpath -m -- "$MNT/$dir")"
+	case "$resolved_target" in
+		"$resolved_mnt"/*) ;;
+		*) die "dir escapes mount point" ;;
+	esac
+	[ -d "$resolved_target" ] || die "backup dir missing"
+	( cd -- "$resolved_target" && sha256sum -c SHA256SUMS )
 	;;
 *) die "usage: $0 <mount-disk|umount-disk|block-tailnet|publish-backup DIR NAME|verify-backup DIR>" ;;
 esac

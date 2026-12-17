@@ -30,14 +30,15 @@ healthy() {
 serve_healthy() {
 	local H="<host>.<tailnet>" json
 	json="$(tailscale serve status --json 2>/dev/null)" || return 1
-	printf '%s' "$json" | python3 -c "
-import json,sys
-d=json.load(sys.stdin)
-web=d.get('Web',{})
-need={'$H:443':'http://127.0.0.1:18890','$H:8443':'http://127.0.0.1:14443','$H:8445':'http://127.0.0.1:14445'}
-ok=all(web.get(k,{}).get('Handlers',{}).get('/',{}).get('Proxy')==v for k,v in need.items())
+	printf '%s' "$json" | python3 - "$H" <<'PY' 2>/dev/null
+import json, sys
+h = sys.argv[1]
+d = json.load(sys.stdin)
+web = d.get('Web', {})
+need = {f'{h}:443': 'http://127.0.0.1:18890', f'{h}:8443': 'http://127.0.0.1:14443', f'{h}:8445': 'http://127.0.0.1:14445'}
+ok = all(web.get(k, {}).get('Handlers', {}).get('/', {}).get('Proxy') == v for k, v in need.items())
 sys.exit(0 if ok else 1)
-" 2>/dev/null
+PY
 }
 
 restore_serve() {
@@ -57,7 +58,9 @@ if healthy && serve_healthy; then
 fi
 
 log_line "UNHEALTHY detected: pings=$(code http://127.0.0.1:14180/ping)/$(code http://127.0.0.1:14181/ping)/$(code http://127.0.0.1:14182/ping) idp=$(code http://127.0.0.1:14111/.well-known/openid-configuration) agent=$(code_host http://127.0.0.1:14445/ "$PUBLIC_HOST:8445") web=$(code_host http://127.0.0.1:18890/ "$PUBLIC_HOST")"
-export XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+uid="$(id -u)"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$uid}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 # システムunit移行後はhelper経由、未移行ならuser unit
 if sudo -n /usr/local/sbin/dsh-root-helper restart-stack >/dev/null 2>&1; then
 	log_line "recovery: system unit restart (helper)"
