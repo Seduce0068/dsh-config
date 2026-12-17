@@ -168,7 +168,7 @@ window.__ModuleLoader__.load({
         setProgress({ done: 0, total: plan.targets.length });
         try {
           const done = await onExecute(plan.targets, (n, total) => setProgress({ done: n, total }));
-          setResult(done);
+          setResult({ ...done, skipped: plan.skipped.length });
           setPhase('done');
         } catch (cause) {
           setError(String(cause && cause.message ? cause.message : cause));
@@ -221,7 +221,7 @@ window.__ModuleLoader__.load({
               t('confirm.note') + '  skipped=' + plan.skipped.length + ' failed=' + plan.failures.length)
         ),
         h('form', { className: cls.form, method: 'dialog' },
-          h('button', { value: 'cancel', autofocus: '' }, t('confirm.cancel')),
+          h('button', { value: 'cancel', autoFocus: true }, t('confirm.cancel')),
           h('button', {
             value: 'confirm', className: cls.primary,
             disabled: !plan || plan.targets.length === 0,
@@ -263,7 +263,7 @@ window.__ModuleLoader__.load({
               title: flow.failures.length > 0 ? flow.failures.join('\n') : undefined,
             }, t('status.done')
               .replace('{resumed}', flow.result.resumed)
-              .replace('{skipped}', flow.result.skipped)
+              .replace('{skipped}', flow.result.skipped ?? 0)
               .replace('{failed}', flow.result.failed)),
             flow.phase === 'error' && h('span', { className: cls.error, role: 'alert' },
               t('status.error').replace('{error}', flow.error)),

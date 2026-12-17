@@ -258,7 +258,7 @@ export function apply(ctx, config) {
     if (cfg.token !== '') headers.Authorization = `Bearer ${cfg.token}`
     if (kind !== 'turn') {
       headers['X-Cache'] = 'no'
-      headers['X-Expires'] = String(WAIT_TIMEOUT_SECONDS * 60)
+      headers['X-Expires'] = String(WAIT_TIMEOUT_SECONDS)
     }
 
     const controller = new AbortController()
@@ -452,17 +452,25 @@ export function apply(ctx, config) {
         res.end('method not allowed')
         return
       }
-      let raw = ''
+      const chunks = []
       let size = 0
+      let tooLarge = false
       req.on('data', (chunk) => {
-        size += chunk.length
+        if (tooLarge) return
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+        size += buf.length
         if (size > 8192) {
-          req.destroy()
+          tooLarge = true
+          res.statusCode = 413
+          res.end('payload too large')
+          req.resume()
           return
         }
-        raw += chunk
+        chunks.push(buf)
       })
       req.on('end', () => {
+        if (tooLarge) return
+        const raw = Buffer.concat(chunks).toString('utf8')
         try {
           const report = JSON.parse(raw === '' ? '{}' : raw)
           const sessionId = typeof report.sessionId === 'string' ? report.sessionId : ''
