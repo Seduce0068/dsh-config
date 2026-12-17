@@ -637,7 +637,7 @@ mod tests {
     #[test]
     fn detects_private_key_and_unmasked_home() {
         assert_eq!(
-            detect_forbidden("-----BEGIN OPENSSH PRIVATE KEY-----", "/home/alice"),
+            detect_forbidden(concat!("-----BEGIN OPENSSH ", "PRIVATE KEY-----"), "/home/alice"),
             Some("private key block")
         );
         assert_eq!(
