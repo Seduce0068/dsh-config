@@ -150,7 +150,8 @@
 - id: subagent
   name: "@deepseek-ai/dsh-subagent"
   config:
-    maxDepth: 5000
+    # Bounded recursion depth to prevent runaway nested subagent loops.
+    maxDepth: 32
     maxActiveSubagents: 5000
 - id: agent-loop
   name: "@deepseek-ai/dsh-agent-loop"

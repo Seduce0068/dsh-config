@@ -7,7 +7,7 @@
 - OS: Kubuntu 2026.04 LTS（KDE Plasma 6 / Wayland / `<gpu>`）
 - シェル: bash。ツール: node v24, npm, pnpm, bun, python3.14, cargo/rustc 1.99, gcc, shellcheck, shfmt。
 - エディタ: Zed 1.27。設定は `~/.config/zed/`（settings.json / keymap.json / tasks.json）。
-- DSH (DeepSeek Harness): `dsh web` がユーザー systemd で常駐（:3080 / :3081）。`DSH_HOME=~/.dsh-agentrouter`。ACP は `dsh --profile acp`。
+- DSH (DeepSeek Harness): `dsh web` がユーザー systemd で常駐（:3080 / :3081）。`DSH_HOME=~/.dsh`（旧 `~/.dsh-agentrouter` から統一済み）。ACP は `dsh --profile acp`。
 - 主要ワークスペース: `~/document/deepseek-harness/default-workspace`、`passkey-gateway/`。
 - さらに詳細な個人ルールは `~/.agents/AGENTS.md`、スキルは `~/.agents/skills/` にある。
 

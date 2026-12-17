@@ -207,7 +207,7 @@
       "command": "<home>/.local/bin/dsh-acp",
       "args": [],
       "env": {
-        "DSH_HOME": "<home>/.dsh-agentrouter"
+        "DSH_HOME": "<home>/.dsh"
       }
     }
   },

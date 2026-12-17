@@ -88,7 +88,7 @@ zed ~/document/deepseek-harness/default-workspace              # 再起動
 
 - `~/.config/opencode/dsh.env`（600）: DeepSeek 等の API キー。ラッパーが読む（本リポジトリには含めない）。
 - DSH CLI（`~/.npm-global/bin/dsh`）と dsh-TUI（`@deepseek-harness-tui/dsh-tui`）のインストール。
-- DSH プロファイル `~/.dsh-agentrouter/profiles/{acp,dsh-tui}` の初期化（初回起動で自動）。
+- DSH プロファイル `~/.dsh/profiles/{acp,dsh-tui}` の初期化（初回起動で自動、`DSH_HOME=~/.dsh` 統一済み）。
 
 ## 安全方針
 
