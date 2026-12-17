@@ -84,6 +84,14 @@ fn is_token_char(b: u8) -> bool {
     b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.')
 }
 
+fn is_prefix_boundary(input: &str, idx: usize) -> bool {
+    if idx == 0 {
+        return true;
+    }
+    let prev = input.as_bytes()[idx - 1];
+    !(prev.is_ascii_alphanumeric() || matches!(prev, b'_' | b'-'))
+}
+
 /// Redact `?token=<value>` and `Bearer <value>` patterns in place.
 fn redact_kv_prefix(input: &str, prefix: &str, replacement: &str) -> String {
     let mut out = String::with_capacity(input.len());
@@ -114,7 +122,7 @@ fn redact_secret_tokens(input: &str, prefix: &str) -> String {
         while end < bytes.len() && is_token_char(bytes[end]) {
             end += 1;
         }
-        if end >= 20 {
+        if is_prefix_boundary(rest, idx) && end >= 20 {
             out.push_str(&rest[..idx]);
             out.push_str("<REDACTED>");
             rest = &after[end..];
@@ -161,7 +169,7 @@ fn detect_forbidden(content: &str, home_str: &str) -> Option<&'static str> {
         while let Some(idx) = rest.find(prefix) {
             let after = &rest[idx + prefix.len()..];
             let count = after.bytes().take_while(|b| is_token_char(*b)).count();
-            if count >= min_len {
+            if is_prefix_boundary(rest, idx) && count >= min_len {
                 return Some(label);
             }
             rest = after;
@@ -632,6 +640,19 @@ mod tests {
         assert!(!out.contains("xyz.123_abc"));
         assert!(!out.contains("npm_1234567890abcdefghij1234"));
         assert_eq!(detect_forbidden(&out, "/home/alice"), None);
+    }
+
+    #[test]
+    fn ignores_sk_inside_hyphenated_identifiers() {
+        let input = "task-list-service-extended disk-usage-monitoring-service gpui-task-manager-extended-service";
+        let out = sanitize_content(input, "/home/alice");
+        assert_eq!(out, input);
+        assert_eq!(detect_forbidden(&out, "/home/alice"), None);
+
+        let key = "key=sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+        let sanitized = sanitize_content(key, "/home/alice");
+        assert_eq!(sanitized, "key=<REDACTED>");
+        assert_eq!(detect_forbidden(key, "/home/alice"), Some("sk- token"));
     }
 
     #[test]
