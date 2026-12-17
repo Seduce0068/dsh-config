@@ -34,6 +34,12 @@ jobs:
             zed/local-bin/*; do
             bash -n "$f"
           done
+      - name: Plugin JS syntax
+        run: |
+          set -euo pipefail
+          for f in dsh/plugins/*/*.js dsh/plugins/*/lib/*.js; do
+            node --check "$f"
+          done
       - name: Config & link check
         run: |
           python3 -m pip install --quiet pyyaml

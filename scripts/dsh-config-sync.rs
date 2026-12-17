@@ -19,6 +19,8 @@
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
+#[cfg(unix)]
+use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -34,6 +36,36 @@ fn home_dir() -> Option<PathBuf> {
     env::var_os("HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
+}
+
+fn is_valid_profile_name(name: &str) -> bool {
+    !name.is_empty()
+        && name != "."
+        && name != ".."
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+fn create_private_temp_dir(prefix: &str) -> Result<PathBuf, String> {
+    let base = env::temp_dir();
+    let pid = std::process::id();
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    for attempt in 0u32..64 {
+        let candidate = base.join(format!("{prefix}-{pid}-{nanos}-{attempt}"));
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        builder.mode(0o700);
+        match builder.create(&candidate) {
+            Ok(()) => return Ok(candidate),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("failed to create temp dir {}: {e}", candidate.display())),
+        }
+    }
+    Err("failed to allocate unique temp directory after 64 attempts".to_string())
 }
 
 fn jst_date_and_stamp() -> (String, String) {
@@ -93,19 +125,27 @@ fn is_prefix_boundary(input: &str, idx: usize) -> bool {
 }
 
 /// Redact `?token=<value>` and `Bearer <value>` patterns in place.
+/// Leaves env-var expressions (e.g. `${process.env.GITHUB_MCP_TOKEN}`) and
+/// already-redacted `<REDACTED>` placeholders untouched.
 fn redact_kv_prefix(input: &str, prefix: &str, replacement: &str) -> String {
     let mut out = String::with_capacity(input.len());
     let mut rest = input;
     while let Some(idx) = rest.find(prefix) {
-        out.push_str(&rest[..idx]);
-        out.push_str(replacement);
         let after = &rest[idx + prefix.len()..];
         let bytes = after.as_bytes();
         let mut end = 0;
         while end < bytes.len() && is_token_char(bytes[end]) {
             end += 1;
         }
-        rest = &after[end..];
+        if end == 0 {
+            let step = idx + prefix.len();
+            out.push_str(&rest[..step]);
+            rest = after;
+        } else {
+            out.push_str(&rest[..idx]);
+            out.push_str(replacement);
+            rest = &after[end..];
+        }
     }
     out.push_str(rest);
     out
@@ -302,6 +342,7 @@ fn run_betterleaks_dir(bin: &Path, target: &Path) -> Result<(), String> {
 
 struct WorktreeGuard {
     repo: PathBuf,
+    temp_root: PathBuf,
     path: PathBuf,
 }
 
@@ -316,7 +357,7 @@ impl Drop for WorktreeGuard {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status();
-        let _ = fs::remove_dir_all(&self.path);
+        let _ = fs::remove_dir_all(&self.temp_root);
     }
 }
 
@@ -356,6 +397,13 @@ fn main() -> ExitCode {
         .map(PathBuf::from)
         .unwrap_or_else(|| home.join(".local/share/dsh-config-sync.log"));
 
+    for profile in &profiles {
+        if !is_valid_profile_name(profile) {
+            log_line(&log_file, &format!("invalid profile name: {profile}"));
+            return ExitCode::FAILURE;
+        }
+    }
+
     if !repo_dir.join(".git").exists() {
         log_line(&log_file, &format!("repo not found: {}", repo_dir.display()));
         return ExitCode::FAILURE;
@@ -375,8 +423,14 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    let pid = std::process::id();
-    let worktree_path = env::temp_dir().join(format!("dsh-config-sync-{date}-{pid}"));
+    let temp_root = match create_private_temp_dir(&format!("dsh-config-sync-{date}")) {
+        Ok(dir) => dir,
+        Err(err) => {
+            log_line(&log_file, &err);
+            return ExitCode::FAILURE;
+        }
+    };
+    let worktree_path = temp_root.join("worktree");
     let base_ref = format!("origin/{base_branch}");
     if let Err(err) = run_git(
         &repo_dir,
@@ -388,11 +442,13 @@ fn main() -> ExitCode {
             &base_ref,
         ],
     ) {
+        let _ = fs::remove_dir_all(&temp_root);
         log_line(&log_file, &format!("git worktree add failed: {err}"));
         return ExitCode::FAILURE;
     }
     let _guard = WorktreeGuard {
         repo: repo_dir.clone(),
+        temp_root,
         path: worktree_path.clone(),
     };
 
@@ -640,6 +696,26 @@ mod tests {
         assert!(!out.contains("xyz.123_abc"));
         assert!(!out.contains("npm_1234567890abcdefghij1234"));
         assert_eq!(detect_forbidden(&out, "/home/alice"), None);
+    }
+
+    #[test]
+    fn preserves_env_template_and_idempotent_redaction() {
+        let env_tpl = "Authorization: !!js '`Bearer ${process.env.GITHUB_MCP_TOKEN}`'";
+        assert_eq!(sanitize_content(env_tpl, "/home/alice"), env_tpl);
+
+        let already = "Bearer <REDACTED>\nurl?token=<REDACTED>";
+        assert_eq!(sanitize_content(already, "/home/alice"), already);
+    }
+
+    #[test]
+    fn validates_profile_names() {
+        assert!(is_valid_profile_name("web"));
+        assert!(is_valid_profile_name("agentrouter-v2"));
+        assert!(!is_valid_profile_name(""));
+        assert!(!is_valid_profile_name("."));
+        assert!(!is_valid_profile_name(".."));
+        assert!(!is_valid_profile_name("../etc"));
+        assert!(!is_valid_profile_name("a/b"));
     }
 
     #[test]

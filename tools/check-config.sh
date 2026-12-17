@@ -21,7 +21,6 @@ fi
 fail=0
 python3 - "$repo" "$mode" "$target" <<'PY' || fail=1
 import json, pathlib, re, sys
-import sys
 mode = sys.argv[2]
 target = pathlib.Path(sys.argv[3])
 root = target if mode == 'restored' else pathlib.Path(sys.argv[1])
@@ -52,10 +51,10 @@ def strip_jsonc(t: str) -> str:
         out.append(c); i += 1
     return ''.join(out)
 
-json_files = list(root.rglob('*.json')) + list(root.rglob('*.jsonc'))
+skip_dirs = {'node_modules', '.git'}
+json_files = [p for p in list(root.rglob('*.json')) + list(root.rglob('*.jsonc'))
+              if not (skip_dirs & set(p.parts))]
 for p in json_files:
-    if 'node_modules' in p.parts:
-        continue
     try:
         json.loads(strip_jsonc(p.read_text(errors='ignore')))
     except Exception as e:
@@ -66,7 +65,9 @@ try:
     class L(yaml.SafeLoader):
         pass
     L.add_multi_constructor('tag:yaml.org,2002:js', lambda l, s, n: None)
-    for p in list(root.rglob('*.yml')) + list(root.rglob('*.yaml')):
+    yaml_files = [p for p in list(root.rglob('*.yml')) + list(root.rglob('*.yaml'))
+                  if not (skip_dirs & set(p.parts))]
+    for p in yaml_files:
         t = p.read_text(errors='ignore')
         if '{{' in t:  # テンプレートは対象外
             continue
@@ -79,7 +80,7 @@ except ImportError:
     sys.exit(1)
 
 md_files = [p for p in root.rglob('*.md')
-            if not ({'node_modules', '.git'} & set(p.parts))]
+            if not (skip_dirs & set(p.parts))]
 for md in md_files:
     text = re.sub(r'```.*?```', '', md.read_text(encoding='utf-8'), flags=re.S)
     for m in re.finditer(r'\[[^\]]+\]\(([^)]+)\)', text):
@@ -112,7 +113,7 @@ if mode == 'restored':
             continue
         if p.suffix and p.suffix not in exts:
             continue
-        if 'node_modules' in p.parts or '.git' in p.parts:
+        if skip_dirs & set(p.parts):
             continue
         # チェッカー自身はプレースホルダ一覧をリテラルで持つため除外する
         if p.name == 'check-config.sh':
