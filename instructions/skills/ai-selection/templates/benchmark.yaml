@@ -20,8 +20,8 @@ metadata:
           path: "{{LOCAL_PATH|HUGGINGFACE_ID}}"
       hardware:
         gpu: "{{H100|A100|L40S|L4|RTX4090|RTX3090|CPU_ONLY}}"
-        vram_gb: {{VRAM_GB}}
-        count: {{GPU_COUNT}}
+        vram_gb: "{{VRAM_GB}}"
+        count: "{{GPU_COUNT}}"
       server_url: "http://localhost:{{PORT}}/v1"
 
 scenarios:
@@ -157,12 +157,12 @@ quantization_comparison:
 cost_tracking:
   enabled: true
   cloud:
-    input_price_per_1m: {{INPUT_PRICE}}
-    output_price_per_1m: {{OUTPUT_PRICE}}
+    input_price_per_1m: "{{INPUT_PRICE}}"
+    output_price_per_1m: "{{OUTPUT_PRICE}}"
   local:
-    gpu_hourly_cost: {{GPU_HOURLY_COST}}
-    power_watts: {{GPU_TDP_W}}
-    electricity_per_kwh: {{ELECTRICITY_COST}}
+    gpu_hourly_cost: "{{GPU_HOURLY_COST}}"
+    power_watts: "{{GPU_TDP_W}}"
+    electricity_per_kwh: "{{ELECTRICITY_COST}}"
   hybrid_routing:
     enabled: true
     rules:
