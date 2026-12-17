@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # web(443)ゲートを起動し、失敗時は自動で戻す。GUI(8445)には影響しない。
 set -uo pipefail
-root=<home>/document/deepseek-harness/default-workspace/passkey-gateway
+root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 log="$root/docs/apply-web-gate.log"
+mkdir -p "$(dirname "$log")"
 cd "$root/trial" || exit 1
-cbak="$(ls -1t compose.trial.yaml.webpre-* | head -n 1)"
-fbak="$(ls -1t caddy/Caddyfile.staging.webpre-* | head -n 1)"
+cbak="$(ls -1t compose.trial.yaml.webpre-* 2>/dev/null | head -n 1 || true)"
+fbak="$(ls -1t caddy/Caddyfile.staging.webpre-* 2>/dev/null | head -n 1 || true)"
+if [ -z "$cbak" ] || [ ! -f "$cbak" ] || [ -z "$fbak" ] || [ ! -f "$fbak" ]; then
+  echo "FAIL: webpre backup files not found" >&2
+  exit 1
+fi
 compose() { docker compose -p dsh-passkey-trial --project-directory "$root/trial" -f compose.trial.yaml -f compose.trial.override.yaml "$@"; }
 wait_code() { local url=$1 want=$2 i; for i in $(seq 1 40); do [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 2 "$url" 2>/dev/null)" = "$want" ] && return 0; sleep 1; done; return 1; }
 {

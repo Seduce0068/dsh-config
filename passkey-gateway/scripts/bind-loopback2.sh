@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 set -uo pipefail
-root=<home>/document/deepseek-harness/default-workspace/passkey-gateway
+root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 log="$root/docs/bind-loopback.log"
+mkdir -p "$(dirname "$log")"
 cd "$root/trial" || exit 1
-backup="$(ls -1t caddy/Caddyfile.staging.prebind-* | head -n 1)"
+backup="$(ls -1t caddy/Caddyfile.staging.prebind-* 2>/dev/null | head -n 1 || true)"
+if [ -z "$backup" ] || [ ! -f "$backup" ]; then
+  echo "FAIL: backup caddy/Caddyfile.staging.prebind-* not found" >&2
+  exit 1
+fi
 recreate() { docker compose -p dsh-passkey-trial --project-directory "$root/trial" -f compose.trial.yaml -f compose.trial.override.yaml up -d --force-recreate caddy >/dev/null 2>&1; }
 wait_entry() { local i; for i in $(seq 1 30); do [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:14445/ 2>/dev/null)" = 302 ] && return 0; sleep 1; done; return 1; }
 {
@@ -30,6 +35,6 @@ if ! wait_entry; then
   echo "FAIL entry; restoring"; cp -a "$backup" caddy/Caddyfile.staging; recreate; wait_entry && echo "rolled back and entry OK"; exit 1
 fi
 echo "entry OK"
-ss -lntH | awk '$4 ~ /:(18888|18889)$/ {print "  listener "$4}' >> "$log"
+ss -lntH | awk '$4 ~ /:(18888|18889)$/ {print "  listener "$4}'
 echo "bind-loopback2 done $(date -Is)"
 } >> "$log" 2>&1
