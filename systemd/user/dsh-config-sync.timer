@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily DSH plugin and config sync timer
+
+[Timer]
+OnCalendar=*-*-* 04:20:00
+Persistent=true
+RandomizedDelaySec=300
+Unit=dsh-config-sync.service
+
+[Install]
+WantedBy=timers.target
