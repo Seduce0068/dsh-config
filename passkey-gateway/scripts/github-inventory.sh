@@ -12,15 +12,20 @@ fi
 gh="$(mktemp)"
 chmod 600 "$gh"
 trap 'rm -f "$gh"' EXIT
+token="$(printf '%s' "$token" | tr -d '\r\n"')"
 # トークンはstdin経由（argvに出さない）
-printf 'header = "Authorization: Bearer %s"\nheader = "Accept: application/vnd.github+json"\nuser-agent = "dsh-inventory"\nurl = "https://api.github.com/user/repos?per_page=100&affiliation=owner&sort=updated"\n' "$token" | curl -q --noproxy '*' -sS -K - -o "$gh" || { echo "GitHub API 失敗" >&2; rm -f "$gh"; exit 1; }
+printf 'header = "Authorization: Bearer %s"\nheader = "Accept: application/vnd.github+json"\nuser-agent = "dsh-inventory"\nurl = "https://api.github.com/user/repos?per_page=100&affiliation=owner&sort=updated"\n' "$token" | curl -q --noproxy '*' -fsS -K - -o "$gh" || { echo "GitHub API 失敗" >&2; rm -f "$gh"; exit 1; }
 unset token
 
 python3 - "$gh" "$out" <<'PY'
 import json, subprocess, pathlib, sys, datetime
 
 gh_path, out_path = sys.argv[1], sys.argv[2]
-gh = json.load(open(gh_path))
+with open(gh_path, encoding='utf-8') as fh:
+    gh = json.load(fh)
+if not isinstance(gh, list):
+    sys.stderr.write("GitHub API 応答が配列ではありません\n")
+    sys.exit(1)
 
 cands = set()
 seen_real = set()
@@ -135,7 +140,7 @@ lines.append('| リポジトリ | default | private | 最終push | open issues |
 lines.append('|---|---|---|---|---|')
 for k in sorted(personal):
     r = personal[k]
-    lines.append(f"| `{k}` | {r['default_branch']} | {r['private']} | {r['pushed_at'][:10]} | {r['open_issues_count']} |")
+    lines.append(f"| `{k}` | {r['default_branch']} | {r['private']} | {(r.get('pushed_at') or '-')[:10]} | {r['open_issues_count']} |")
 lines.append('')
 lines.append('## 8. 第三者clone（参考・管理対象外）\n')
 third = [r for r in locals_ if r['remote'] and r['remote'] not in personal]
