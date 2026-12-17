@@ -1,0 +1,14 @@
+[Unit]
+Description=Sync DSH plugin manifests and configs to dsh-config via PR
+OnFailure=dsh-notify@%N.service
+After=network-online.target dsh-plugin-update.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=DSH_PROFILES=web,headless,agentrouter,acp,webtest
+Environment=DSH_CONFIG_BASE_BRANCH=master
+ExecStart=%h/.cargo/bin/rust-script %h/ドキュメント/作業用/dsh-config/scripts/dsh-config-sync.rs
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
