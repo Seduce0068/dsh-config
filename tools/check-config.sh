@@ -92,7 +92,7 @@ for md in md_files:
         if not (md.parent / t).resolve().exists():
             bad.append(f'LINK {md.relative_to(root)}: {t}')
 
-print(f'  checked: json={len(json_files)} / links={len(md_files)} files')
+print(f'  checked: json={len(json_files)} / yaml={len(yaml_files)} / links={len(md_files)} files')
 if mode == 'restored':
     placeholders = ('<home>', '<host>', '<tailnet>', '<TAILNET_IP>',
                     '<private-ip>', '<PUBLIC_IP>', '<account>', '<email>',
