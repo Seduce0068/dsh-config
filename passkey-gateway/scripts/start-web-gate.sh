@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
-root=<home>/document/deepseek-harness/default-workspace/passkey-gateway
+root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 log="$root/docs/start-web-gate.log"
 cd "$root/trial" || exit 1
 compose() { docker compose -p dsh-passkey-trial --project-directory "$root/trial" -f compose.trial.yaml -f compose.trial.override.yaml "$@"; }

@@ -7,7 +7,10 @@ log="$root/docs/watchdog.log"
 log_line() {
 	# ログが大きくなりすぎたら古い内容を捨てる（最大512KB）
 	if [ -f "$log" ] && [ "$(stat -c %s "$log" 2>/dev/null || echo 0)" -gt 524288 ]; then
-		tail -n 200 "$log" >"$log.tmp" 2>/dev/null && mv "$log.tmp" "$log"
+		local log_tmp
+		if log_tmp="$(mktemp "${log}.tmp.XXXXXX" 2>/dev/null)"; then
+			if tail -n 200 "$log" >"$log_tmp" 2>/dev/null; then mv -f "$log_tmp" "$log"; else rm -f "$log_tmp"; fi
+		fi
 	fi
 	printf '%s %s\n' "$(date -Is)" "$*" >>"$log"
 }

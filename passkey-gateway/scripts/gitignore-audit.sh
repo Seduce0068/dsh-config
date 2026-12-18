@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 全ローカルGitリポジトリの .gitignore/秘匿ファイル/大ファイル監査（読み取り専用）
 set -uo pipefail
-root=<home>/document/deepseek-harness/default-workspace/passkey-gateway
+root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 out="$root/docs/gitignore-audit-2026-11-09.md"
 python3 - "$out" <<'PY'
 import subprocess, pathlib, sys, re, json, datetime

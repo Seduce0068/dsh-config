@@ -41,6 +41,7 @@ publish-backup)
 	src="${2:?stage-dir required}"
 	name="${3:?name required}"
 	[[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] && [[ "$name" != "." ]] && [[ "$name" != ".." ]] || die "invalid name"
+	[ ! -L "$src" ] || die "symlink stage dir not allowed"
 	[ -d "$src" ] || die "stage dir missing"
 	ensure_mounted_rw
 	trap umount_if_mounted EXIT
@@ -57,9 +58,11 @@ collect-sudoers)
 	# 使い方: collect-sudoers <dest-dir>   sudoers方針を復旧用に退避
 	dest="${2:?dest required}"
 	TARGET_USER="${SUDO_USER:-$(id -un)}"
+	[ ! -L "$dest" ] || die "symlink dest not allowed"
 	[ -d "$dest" ] || die "dest dir missing"
+	[ ! -L "$dest/sudoers.d" ] || die "symlink sudoers.d not allowed"
 	mkdir -p "$dest/sudoers.d"
-	chown "$TARGET_USER:$TARGET_USER" "$dest/sudoers.d"
+	chown -h "$TARGET_USER:$TARGET_USER" "$dest/sudoers.d"
 	for f in 50-dsh-root-helper 51-system-update 99-nopasswd 99-nopasswd.disabled; do
 		[ -f "/etc/sudoers.d/$f" ] || continue
 		install -o "$TARGET_USER" -g "$TARGET_USER" -m 0600 "/etc/sudoers.d/$f" "$dest/sudoers.d/$f"
