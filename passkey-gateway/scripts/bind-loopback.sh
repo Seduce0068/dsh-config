@@ -5,7 +5,19 @@ root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 log="$root/docs/bind-loopback.log"
 mkdir -p "$(dirname "$log")"
 cd "$root/trial" || exit 1
-backup="$(ls -1t caddy/Caddyfile.staging.bak-* 2>/dev/null | head -n 1 || true)"
+latest_match() {
+  local newest="" f
+  shopt -s nullglob
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    if [ -z "$newest" ] || [ "$f" -nt "$newest" ]; then
+      newest="$f"
+    fi
+  done
+  shopt -u nullglob
+  printf '%s\n' "$newest"
+}
+backup="$(latest_match caddy/Caddyfile.staging.bak-*)"
 if [ -z "$backup" ] || [ ! -f "$backup" ]; then
   echo "FAIL: backup caddy/Caddyfile.staging.bak-* not found" >&2
   exit 1
@@ -31,7 +43,7 @@ fi
 recreate
 ok=0
 for _ in $(seq 1 30); do
-  code=$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:14445/ 2>/dev/null)
+  code=$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --connect-timeout 2 --max-time 2 http://127.0.0.1:14445/ 2>/dev/null)
   [ "$code" = 302 ] && ok=1 && break
   sleep 1
 done

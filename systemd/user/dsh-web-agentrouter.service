@@ -5,6 +5,7 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
+UMask=0077
 Type=simple
 WorkingDirectory=<home>
 Environment=DSH_HOME=<home>/.dsh
