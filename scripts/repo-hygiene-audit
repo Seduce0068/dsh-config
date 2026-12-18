@@ -26,6 +26,15 @@ betterleaks_bin="$(find_betterleaks)"
 command -v gh >/dev/null 2>&1 || { echo "gh CLI 未導入" >&2; exit 2; }
 [[ -r "$REPOS_TSV" ]] || { echo "台帳がありません: $REPOS_TSV" >&2; exit 2; }
 
+PII_FILTERED="$WORK_ROOT/pii-patterns.filtered"
+has_pii_patterns=0
+if [[ -r "$PII_FILE" ]]; then
+  grep -Ev '^[[:space:]]*(#|$)' "$PII_FILE" > "$PII_FILTERED" || true
+  if [[ -s "$PII_FILTERED" ]]; then
+    has_pii_patterns=1
+  fi
+fi
+
 {
   echo "# Repo Hygiene Audit ($(date -Is))"
   echo ""
@@ -81,9 +90,13 @@ while IFS=$'\t' read -r slug tier; do
   fi
 
   pii_res="OK"
-  if [[ -r "$PII_FILE" ]] && grep -Eqv '^\s*(#|$)' "$PII_FILE"; then
-    if git -C "$work_dir" grep -I -E -f <(grep -Ev '^\s*(#|$)' "$PII_FILE") >/dev/null 2>&1; then
+  if [[ "$has_pii_patterns" -eq 1 ]]; then
+    pii_rc=0
+    git -C "$work_dir" grep -I -E -f "$PII_FILTERED" >/dev/null 2>&1 || pii_rc=$?
+    if [[ "$pii_rc" -eq 0 ]]; then
       pii_res="FAIL"
+    elif [[ "$pii_rc" -gt 1 ]]; then
+      pii_res="ERR"
     fi
   fi
 

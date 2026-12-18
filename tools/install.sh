@@ -72,7 +72,7 @@ if [[ -f "$VERSIONS_FILE" ]]; then
     [[ -n "$_v" ]] && DSH_VERSION="$_v"
   fi
   if [[ -z "$NODE_VERSION" ]]; then
-    _v=$(sed -n 's/^node:[[:space:]]*v\?//p' "$VERSIONS_FILE" | head -n 1)
+    _v=$(sed -n 's/^node:[[:space:]]*//p' "$VERSIONS_FILE" | head -n 1)
     [[ -n "$_v" ]] && NODE_VERSION="$_v"
   fi
   unset _v
@@ -109,8 +109,31 @@ detect_platform() {
   printf '%s %s\n' "$os" "$arch"
 }
 
+verify_sha256() {
+  local dir="$1" file="$2" expected actual
+  expected="$(awk -v f="$file" '$2 == f { print $1; exit }' "${dir}/SHASUMS256.txt")"
+  if [[ -z "$expected" ]]; then
+    echo "sha256 entry not found for ${file}" >&2
+    return 1
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual="$(sha256sum "${dir}/${file}" | awk '{ print $1 }')"
+  elif command -v shasum >/dev/null 2>&1; then
+    actual="$(shasum -a 256 "${dir}/${file}" | awk '{ print $1 }')"
+  else
+    echo "sha256sum or shasum not found" >&2
+    return 2
+  fi
+  if [[ "$actual" != "$expected" ]]; then
+    echo "sha256 mismatch for ${file}" >&2
+    return 1
+  fi
+}
+
 install_node() {
-  local version="$1" os arch file base target tmp
+  local raw_version="$1" version os arch file base target tmp
+  # nodejs.org/dist URLs always require a leading 'v' (e.g. v26.13.1).
+  version="v${raw_version#v}"
   read -r os arch < <(detect_platform)
   file="node-${version}-${os}-${arch}.tar.xz"
   base="https://nodejs.org/dist/${version}"
@@ -125,13 +148,16 @@ install_node() {
   fi
 
   command -v curl >/dev/null || { echo "curl not found" >&2; exit 2; }
-  command -v sha256sum >/dev/null || { echo "sha256sum not found" >&2; exit 2; }
+  if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
+    echo "sha256sum or shasum not found" >&2
+    exit 2
+  fi
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' RETURN
   log "downloading ${base}/${file}"
   curl --retry 3 --retry-delay 2 -fsSL -o "${tmp}/${file}" "${base}/${file}"
   curl --retry 3 --retry-delay 2 -fsSL -o "${tmp}/SHASUMS256.txt" "${base}/SHASUMS256.txt"
-  (cd "$tmp" && sha256sum --check --ignore-missing SHASUMS256.txt)
+  verify_sha256 "$tmp" "$file"
   tar -xJf "${tmp}/${file}" -C "$tmp"
   mkdir -p "$target" "$HOME/.local/bin"
   cp -a "${tmp}/node-${version}-${os}-${arch}/." "${target}/"

@@ -3,7 +3,7 @@
 # --apply: コピー実行 / --commit: コミット / --push: pushまで
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-home_dir="${HOME:-<home>}"
+home_dir="${HOME:?HOME is not set}"
 apply=0
 commit=0
 push=0
@@ -18,6 +18,15 @@ for a in "$@"; do
       apply=1
       commit=1
       push=1
+      ;;
+    -h|--help)
+      echo "Usage: $0 [--apply] [--commit] [--push]"
+      exit 0
+      ;;
+    *)
+      echo "unknown option: $a" >&2
+      echo "Usage: $0 [--apply] [--commit] [--push]" >&2
+      exit 2
       ;;
   esac
 done
