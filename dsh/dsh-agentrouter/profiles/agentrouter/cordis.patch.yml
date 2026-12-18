@@ -69,7 +69,8 @@
   name: "@deepseek-ai/dsh-subagent"
   config:
     maxActiveSubagents: 80
-    maxDepth: 80
+    # Bounded recursion depth aligned with web profile.
+    maxDepth: 32
 # ゴールのデフォルト継続ラウンド上限。create で max_goal_rounds を省略した場合に適用される。
 # エージェントが独自の小さい値を明示しないよう ~/.agents/AGENTS.md でも指示している。
 - id: goal

@@ -43,7 +43,7 @@
   },
   "update.showReleaseNotes": false,
   "@azure.argTenant": "",
-  "security.workspace.trust.untrustedFiles": "open",
+  "security.workspace.trust.untrustedFiles": "prompt",
   "terminal.integrated.profiles.linux": {
     "bash": {
       "path": "/usr/bin/bash"
