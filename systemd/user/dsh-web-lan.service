@@ -9,6 +9,13 @@ Type=simple
 ExecStart=<home>/.local/bin/dsh-lan-forward.sh
 Restart=on-failure
 RestartSec=5
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=yes
+PrivateTmp=yes
+RestrictRealtime=yes
+LockPersonality=yes
+UMask=0077
 
 [Install]
 WantedBy=default.target

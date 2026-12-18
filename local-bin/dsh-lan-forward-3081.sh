@@ -25,12 +25,21 @@ if [[ -z "${bind_ip}" ]]; then
 		echo "dsh-lan-forward-3081: tailscale is not running; refusing to start" >&2
 		exit 1
 	fi
-	bind_ip="$(ip -4 -o addr show dev "${iface}" scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)"
+	bind_ip="$(ip -4 -o addr show dev "${iface}" scope global 2>/dev/null | awk 'NR == 1 { sub(/\/.*/, "", $4); ip = $4 } END { if (ip != "") print ip }')"
 	if [[ -z "${bind_ip}" ]]; then
 		echo "dsh-lan-forward-3081: no IPv4 address on ${iface}; refusing to start" >&2
 		exit 1
 	fi
 else
+	if [[ ! "${bind_ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+		echo "dsh-lan-forward-3081: invalid IPv4 address in DSH_LAN_FORWARD_3081_BIND; refusing to start" >&2
+		exit 1
+	fi
+	IFS='.' read -r o1 o2 o3 o4 <<<"${bind_ip}"
+	if (( 10#$o1 > 255 || 10#$o2 > 255 || 10#$o3 > 255 || 10#$o4 > 255 )); then
+		echo "dsh-lan-forward-3081: invalid IPv4 octet in DSH_LAN_FORWARD_3081_BIND; refusing to start" >&2
+		exit 1
+	fi
 	echo "dsh-lan-forward-3081: using explicit bind address from DSH_LAN_FORWARD_3081_BIND" >&2
 fi
 
