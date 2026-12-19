@@ -6,6 +6,7 @@ Documentation=file://<home>/document/deepseek-harness/default-workspace/passkey-
 After=network-online.target
 
 [Service]
+UMask=0077
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=<home>/document/deepseek-harness/default-workspace/passkey-gateway/scripts/start-gate-stack.sh

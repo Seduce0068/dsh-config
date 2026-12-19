@@ -5,13 +5,25 @@ root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 log="$root/docs/strict-issuer-apply.log"
 mkdir -p "$(dirname "$log")"
 cd "$root/trial" || exit 1
-backup="$(ls -1t compose.trial.yaml.bak-* 2>/dev/null | head -n 1 || true)"
+latest_match() {
+  local newest="" f
+  shopt -s nullglob
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    if [ -z "$newest" ] || [ "$f" -nt "$newest" ]; then
+      newest="$f"
+    fi
+  done
+  shopt -u nullglob
+  printf '%s\n' "$newest"
+}
+backup="$(latest_match compose.trial.yaml.bak-*)"
 if [ -z "$backup" ] || [ ! -f "$backup" ]; then
   echo "FAIL: backup compose.trial.yaml.bak-* not found" >&2
   exit 1
 fi
 up() { docker compose -p dsh-passkey-trial --project-directory "$root/trial" -f compose.trial.yaml -f compose.trial.override.yaml up -d --force-recreate "$@" >/dev/null 2>&1; }
-wait_ping() { local port=$1; for _ in $(seq 1 40); do [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 2 "http://127.0.0.1:$port/ping" 2>/dev/null)" = 200 ] && return 0; sleep 1; done; return 1; }
+wait_ping() { local port=$1; for _ in $(seq 1 40); do [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --connect-timeout 2 --max-time 2 "http://127.0.0.1:$port/ping" 2>/dev/null)" = 200 ] && return 0; sleep 1; done; return 1; }
 {
 echo "apply-strict-issuer start $(date -Is)"
 # 1) 設定変更（issuer/ JWKS を公開HTTPSへ、検証スキップを削除）
@@ -40,6 +52,6 @@ if ! wait_ping 14181; then
   echo "FAIL agent gate; restoring"; cp -a "$backup" compose.trial.yaml; up oauth2-proxy oauth2-proxy-agent; exit 1
 fi
 echo "agent gate OK"
-if [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:14445/)" = 302 ]; then echo "entry 8445 OK"; else echo "WARN entry 8445 unexpected"; fi
+if [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --connect-timeout 2 --max-time 5 http://127.0.0.1:14445/)" = 302 ]; then echo "entry 8445 OK"; else echo "WARN entry 8445 unexpected"; fi
 echo "apply-strict-issuer done $(date -Is)"
 } >> "$log" 2>&1

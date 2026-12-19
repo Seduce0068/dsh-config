@@ -4,13 +4,25 @@ root="<home>/document/deepseek-harness/default-workspace/passkey-gateway"
 log="$root/docs/bind-loopback.log"
 mkdir -p "$(dirname "$log")"
 cd "$root/trial" || exit 1
-backup="$(ls -1t caddy/Caddyfile.staging.prebind-* 2>/dev/null | head -n 1 || true)"
+latest_match() {
+  local newest="" f
+  shopt -s nullglob
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    if [ -z "$newest" ] || [ "$f" -nt "$newest" ]; then
+      newest="$f"
+    fi
+  done
+  shopt -u nullglob
+  printf '%s\n' "$newest"
+}
+backup="$(latest_match caddy/Caddyfile.staging.prebind-*)"
 if [ -z "$backup" ] || [ ! -f "$backup" ]; then
   echo "FAIL: backup caddy/Caddyfile.staging.prebind-* not found" >&2
   exit 1
 fi
 recreate() { docker compose -p dsh-passkey-trial --project-directory "$root/trial" -f compose.trial.yaml -f compose.trial.override.yaml up -d --force-recreate caddy >/dev/null 2>&1; }
-wait_entry() { local i; for i in $(seq 1 30); do [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 2 http://127.0.0.1:14445/ 2>/dev/null)" = 302 ] && return 0; sleep 1; done; return 1; }
+wait_entry() { local i; for i in $(seq 1 30); do [ "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --connect-timeout 2 --max-time 2 http://127.0.0.1:14445/ 2>/dev/null)" = 302 ] && return 0; sleep 1; done; return 1; }
 {
 echo "bind-loopback2 start $(date -Is)"
 python3 - <<'PY'
