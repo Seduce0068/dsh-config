@@ -98,6 +98,46 @@ if ! sudo -n /usr/local/sbin/dsh-root-helper collect-sudoers "$stage"; then
 fi
 
 # 2. 設定とDSHデータのアーカイブ
+config_candidates=(
+	"home/testuser/.config/systemd/user/dsh-passkey-stack.service"
+	"home/testuser/.config/systemd/user/dsh-web.service"
+	"home/testuser/.config/systemd/user/dsh-web-agentrouter.service"
+	"home/testuser/.config/systemd/user/dsh-backup-offsite.service"
+	"home/testuser/.config/systemd/user/dsh-backup-offsite.timer"
+	"home/testuser/.config/systemd/user/dsh-passkey-watchdog.service"
+	"home/testuser/.config/systemd/user/dsh-passkey-watchdog.timer"
+	"home/testuser/.config/systemd/user/dsh-health-report.service"
+	"home/testuser/.config/systemd/user/dsh-health-report.timer"
+	"home/testuser/.config/systemd/user/dsh-github-inventory.service"
+	"home/testuser/.config/systemd/user/dsh-github-inventory.timer"
+	"home/testuser/.config/systemd/user/dsh-backup-verify.service"
+	"home/testuser/.config/systemd/user/dsh-backup-verify.timer"
+	"home/testuser/.config/systemd/user/dsh-security-scan.service"
+	"home/testuser/.config/systemd/user/dsh-security-scan.timer"
+	"home/testuser/.config/systemd/user/dsh-advisory-check.service"
+	"home/testuser/.config/systemd/user/dsh-advisory-check.timer"
+	"etc/systemd/system/block-tailnet-opencode.service"
+	"usr/local/sbin/block-tailnet-opencode.sh"
+	"etc/systemd/system/dsh-passkey-stack.service"
+	"etc/systemd/system/system-all-update-boot.service.d/override.conf"
+	"usr/local/sbin/system-all-update-wait.sh"
+	"usr/local/sbin/dsh-root-helper"
+	"<workdir>/passkey-gateway/trial"
+	"<workdir>/passkey-gateway/register"
+	"<workdir>/passkey-gateway/login-entry"
+	"<workdir>/passkey-gateway/scripts"
+	"<workdir>/AGENTS.md"
+	"<workdir>/passkey-gateway/docs"
+	"home/testuser/.dsh"
+	"home/testuser/.dsh-agentrouter/sessions"
+	"home/testuser/.dsh-agentrouter/storages"
+	"home/testuser/.dsh-agentrouter/profiles"
+	"home/testuser/.dsh-agentrouter/<profile>"
+)
+config_paths=()
+for p in "${config_candidates[@]}"; do
+	[ -e "/$p" ] && config_paths+=("$p")
+done
 tar -C / -czf "$stage/config.tar.gz" \
 	--warning=no-file-changed \
 	--exclude='home/testuser/.dsh/.credentials.yaml' \
@@ -106,42 +146,8 @@ tar -C / -czf "$stage/config.tar.gz" \
 	--exclude='*.env*' --exclude='*.key' --exclude='*.pem' --exclude='*.p12' \
 	--exclude='*credentials*' \
 	--exclude='*pocket-id.db-*' --exclude='*pocket-id.db.bak-*' \
-	$(cd / && ls -d \
-		"home/testuser/.config/systemd/user/dsh-passkey-stack.service" \
-		"home/testuser/.config/systemd/user/dsh-web.service" \
-		"home/testuser/.config/systemd/user/dsh-web-agentrouter.service" \
-		"home/testuser/.config/systemd/user/dsh-backup-offsite.service" \
-		"home/testuser/.config/systemd/user/dsh-backup-offsite.timer" \
-		"home/testuser/.config/systemd/user/dsh-passkey-watchdog.service" \
-		"home/testuser/.config/systemd/user/dsh-passkey-watchdog.timer" \
-		"home/testuser/.config/systemd/user/dsh-health-report.service" \
-		"home/testuser/.config/systemd/user/dsh-health-report.timer" \
-		"home/testuser/.config/systemd/user/dsh-github-inventory.service" \
-		"home/testuser/.config/systemd/user/dsh-github-inventory.timer" \
-		"home/testuser/.config/systemd/user/dsh-backup-verify.service" \
-		"home/testuser/.config/systemd/user/dsh-backup-verify.timer" \
-		"home/testuser/.config/systemd/user/dsh-security-scan.service" \
-		"home/testuser/.config/systemd/user/dsh-security-scan.timer" \
-		"home/testuser/.config/systemd/user/dsh-advisory-check.service" \
-		"home/testuser/.config/systemd/user/dsh-advisory-check.timer" \
-		"etc/systemd/system/block-tailnet-opencode.service" \
-		"usr/local/sbin/block-tailnet-opencode.sh" \
-		"etc/systemd/system/dsh-passkey-stack.service" \
-		"etc/systemd/system/system-all-update-boot.service.d/override.conf" \
-		"usr/local/sbin/system-all-update-wait.sh" \
-		"usr/local/sbin/dsh-root-helper" \
-		"<workdir>/passkey-gateway/trial" \
-		"<workdir>/passkey-gateway/register" \
-		"<workdir>/passkey-gateway/login-entry" \
-		"<workdir>/passkey-gateway/scripts" \
-		"<workdir>/AGENTS.md" \
-		"<workdir>/passkey-gateway/docs" \
-		"home/testuser/.dsh" \
-		"home/testuser/.dsh-agentrouter/sessions" \
-		"home/testuser/.dsh-agentrouter/storages" \
-		"home/testuser/.dsh-agentrouter/profiles" \
-		"home/testuser/.dsh-agentrouter/<profile>" 2>/dev/null) \
 	--exclude='*/node_modules' \
+	"${config_paths[@]}" \
 	-C "$stage" sudoers.d \
 	2>/dev/null || true
 

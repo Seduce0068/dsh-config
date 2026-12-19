@@ -28,12 +28,12 @@ trap 'rm -f "$report"' EXIT
 	done
 	c=$(codeh "http://127.0.0.1:14443/setup" "$H"); [ "$c" = 404 ] && ok "setup blocked" "$c" || wrn "setup status" "$c"
 	# 旧 /agent は :8445 へ 308 リダイレクト（ブックマーク互換）
-	lc=$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 4 -H "Host: $H" "http://127.0.0.1:18890/agent/")
+	lc=$(codeh "http://127.0.0.1:18890/agent/" "$H")
 	[ "$lc" = 308 ] && ok "legacy /agent redirect" "$lc" || wrn "legacy /agent redirect" "$lc"
 	# ホスト検証
-	for pair in "18888 $H" "18889 $H" "18890 $H"; do
-		set -- $pair; c=$(codeh "http://127.0.0.1:$1/" "attacker.invalid")
-		[ "$c" = 400 ] && ok "host check :$1" "$c" || ng "host check :$1" "$c"
+	for p in 18888 18889 18890; do
+		c=$(codeh "http://127.0.0.1:$p/" "attacker.invalid")
+		[ "$c" = 400 ] && ok "host check :$p" "$c" || ng "host check :$p" "$c"
 	done
 	# opencode 遮断
 	if sudo -n /usr/local/sbin/dsh-root-helper check-block 2>/dev/null; then ok "opencode tailnet block" "rule"; else wrn "opencode tailnet block" "missing"; fi
@@ -90,7 +90,11 @@ cat "$report"
 } >>"$report"
 mkdir -p "$(dirname "$log")"
 # ローテーション（最大512KB）
-if [ -f "$log" ] && [ "$(stat -c %s "$log")" -gt 524288 ]; then tail -n 300 "$log" >"$log.tmp" && mv "$log.tmp" "$log"; fi
+if [ -f "$log" ] && [ "$(stat -c %s "$log")" -gt 524288 ]; then
+	if log_tmp="$(mktemp "${log}.tmp.XXXXXX")"; then
+		if tail -n 300 "$log" >"$log_tmp"; then mv -f "$log_tmp" "$log"; else rm -f "$log_tmp"; fi
+	fi
+fi
 cat "$report" >>"$log"
 rm -f "$report"
 
