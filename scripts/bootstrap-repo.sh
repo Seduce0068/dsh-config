@@ -6,6 +6,11 @@ SLUG="${2:?Usage: bootstrap-repo.sh <local-repo-dir> <owner/repo> <noreply-email
 NOREPLY_EMAIL="${3:?Usage: bootstrap-repo.sh <local-repo-dir> <owner/repo> <noreply-email>}"
 TEMPLATE_DIR="${HYGIENE_TEMPLATE_DIR:-$HOME/.config/git-hygiene/templates}"
 
+if [[ ! "$NOREPLY_EMAIL" =~ ^[0-9]+\+[^@]+@users\.noreply\.github\.com$ ]]; then
+  echo "ERROR: NOREPLY_EMAIL must be a GitHub numeric noreply address (<id>+<login>@users.noreply.github.com): $NOREPLY_EMAIL" >&2
+  exit 1
+fi
+
 cd "$REPO_DIR"
 
 git config --local user.useConfigOnly true

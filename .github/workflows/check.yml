@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # Betterleaks の全履歴スキャンに必要
           persist-credentials: false
@@ -34,12 +34,13 @@ jobs:
             zed/local-bin/*; do
             bash -n "$f"
           done
-      - name: Plugin JS syntax
+      - name: Plugin JS & Python syntax
         run: |
           set -euo pipefail
-          for f in dsh/plugins/*/*.js dsh/plugins/*/lib/*.js; do
+          for f in dsh/plugins/*/*.js dsh/plugins/*/lib/*.js dsh/plugins/*/test/*.mjs; do
             node --check "$f"
           done
+          python3 -m py_compile zed/restore-layout.py
       - name: Config & link check
         run: |
           python3 -m pip install --quiet pyyaml
@@ -78,7 +79,7 @@ jobs:
       # Betterleaks を最終ゲートとして併設する（ローカルフックは回避され得るため）。
       # v1 タグにピン留めし、判定は出力文字列ではなく終了コードで行う（fail-close）。
       - name: Go toolchain (Betterleaks)
-        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version: "1.26"
           cache: false
@@ -98,7 +99,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Install rust-script

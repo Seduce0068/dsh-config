@@ -1,6 +1,13 @@
 [Unit]
 Description=Weekly Git Repository Hygiene Audit
 
+OnFailure=dsh-notify@%N.service
+
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/repo-hygiene-audit
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=900
+NoNewPrivileges=yes
+PrivateTmp=yes
