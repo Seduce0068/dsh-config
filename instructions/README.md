@@ -13,7 +13,7 @@
 
 ## 原則
 
-- **グローバル共通ルールの正本は `~/.agents/AGENTS.md`**（`Seduce0068/agents`）。各リポジトリ root の `AGENTS.md` には固有差分のみを書く。
+- **グローバル共通ルールの正本は `~/.agents/AGENTS.md`**（`agents-template`）。各リポジトリ root の `AGENTS.md` には固有差分のみを書く。
 - 秘密情報は指示ファイルに書かない（環境変数 / secret store）。
 - 指示は短く、非自明な規約と検証コマンドに絞る。
 
