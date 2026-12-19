@@ -67,6 +67,7 @@ def backup_db():
         dst = bak + suffix
         if os.path.exists(src):
             shutil.copy2(src, dst)
+            os.chmod(dst, 0o600)
     print(f"バックアップ: {bak}")
     return bak
 

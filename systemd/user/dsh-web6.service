@@ -9,6 +9,13 @@ Type=simple
 ExecStart=/usr/bin/socat TCP6-LISTEN:3080,bind=::1,ipv6only=1,fork,reuseaddr TCP4:127.0.0.1:3080
 Restart=on-failure
 RestartSec=5
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=yes
+PrivateTmp=yes
+RestrictRealtime=yes
+LockPersonality=yes
+UMask=0077
 
 [Install]
 WantedBy=default.target

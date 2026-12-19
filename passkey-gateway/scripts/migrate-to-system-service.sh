@@ -58,7 +58,7 @@ if [ "$ok" -ne 1 ]; then
 fi
 echo "=== 5. 入口確認 ==="
 for u in "https://$H/" "https://$H:8445/" "https://$H:8443/.well-known/openid-configuration"; do
-  printf '  %-62s -> %s\n' "$u" "$(curl -q --noproxy '*' -s -o /dev/null -w '%{http_code}' --max-time 8 "$u")"
+  printf '  %-62s -> %s\n' "$u" "$(curl -q --noproxy '*' --proto '=https' --tlsv1.2 --connect-timeout 5 -s -o /dev/null -w '%{http_code}' --max-time 8 "$u")"
 done
 
 if [ "$remove_docker" -eq 1 ]; then

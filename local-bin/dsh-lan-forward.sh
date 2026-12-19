@@ -2,7 +2,7 @@
 set -euo pipefail
 
 iface="enp4s0"
-ip="$(ip -4 -o addr show dev "${iface}" scope global 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -1)"
+ip="$(ip -4 -o addr show dev "${iface}" scope global 2>/dev/null | awk 'NR == 1 { sub(/\/.*/, "", $4); ip = $4 } END { if (ip != "") print ip }')"
 
 if [[ -z "${ip}" ]]; then
 	echo "dsh-lan-forward: no global IPv4 address on ${iface}" >&2
