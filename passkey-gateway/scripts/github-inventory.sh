@@ -9,12 +9,12 @@ token=$(grep -oE '^GITHUB_MCP_TOKEN=.*' "$env_file" 2>/dev/null | cut -d= -f2-)
 if [ -z "${token:-}" ]; then
 	echo "GITHUB_MCP_TOKEN が見つかりません" >&2; exit 1
 fi
-gh="$(mktemp)"
+gh="$(mktemp "${TMPDIR:-/tmp}/github-inventory.XXXXXX")"
 chmod 600 "$gh"
 trap 'rm -f "$gh"' EXIT
 token="$(printf '%s' "$token" | tr -d '\r\n"')"
 # トークンはstdin経由（argvに出さない）
-printf 'header = "Authorization: Bearer %s"\nheader = "Accept: application/vnd.github+json"\nuser-agent = "dsh-inventory"\nurl = "https://api.github.com/user/repos?per_page=100&affiliation=owner&sort=updated"\n' "$token" | curl -q --noproxy '*' -fsS -K - -o "$gh" || { echo "GitHub API 失敗" >&2; rm -f "$gh"; exit 1; }
+printf 'header = "Authorization: Bearer %s"\nheader = "Accept: application/vnd.github+json"\nuser-agent = "dsh-inventory"\nurl = "https://api.github.com/user/repos?per_page=100&affiliation=owner&sort=updated"\n' "$token" | curl -q --noproxy '*' --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 60 -fsS -K - -o "$gh" || { echo "GitHub API 失敗" >&2; rm -f "$gh"; exit 1; }
 unset token
 
 python3 - "$gh" "$out" <<'PY'

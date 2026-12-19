@@ -8,7 +8,7 @@ ALLOWED_EMAIL_REGEX="${HYGIENE_ALLOWED_EMAIL_REGEX:-^[0-9]+\+[^@]+@users\.norepl
 command -v gh >/dev/null 2>&1 || { echo "gh CLI が見つかりません。" >&2; exit 1; }
 mkdir -p "$(dirname "$OUT_TSV")"
 
-tmp_tsv="$(mktemp)"
+tmp_tsv="$(mktemp "${TMPDIR:-/tmp}/repo-inventory.XXXXXX")"
 out_tmp=""
 trap 'rm -f "$tmp_tsv" "${out_tmp:-}"' EXIT
 

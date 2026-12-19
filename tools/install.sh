@@ -90,7 +90,7 @@ run() {
 
 fetch_latest_lts() {
   # index.tab: 1列目=version, 10列目=lts（"-" は LTS ではない）
-  curl --retry 3 --retry-delay 2 -fsSL https://nodejs.org/dist/index.tab \
+  curl --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 60 --retry 3 --retry-delay 2 -fsSL https://nodejs.org/dist/index.tab \
     | awk -F '\t' 'NR > 1 && $10 != "-" { print $1; exit }'
 }
 
@@ -152,11 +152,11 @@ install_node() {
     echo "sha256sum or shasum not found" >&2
     exit 2
   fi
-  tmp="$(mktemp -d)"
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/dsh-install.XXXXXX")"
   trap 'rm -rf "$tmp"' RETURN
   log "downloading ${base}/${file}"
-  curl --retry 3 --retry-delay 2 -fsSL -o "${tmp}/${file}" "${base}/${file}"
-  curl --retry 3 --retry-delay 2 -fsSL -o "${tmp}/SHASUMS256.txt" "${base}/SHASUMS256.txt"
+  curl --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 300 --retry 3 --retry-delay 2 -fsSL -o "${tmp}/${file}" "${base}/${file}"
+  curl --proto '=https' --tlsv1.2 --connect-timeout 15 --max-time 60 --retry 3 --retry-delay 2 -fsSL -o "${tmp}/SHASUMS256.txt" "${base}/SHASUMS256.txt"
   verify_sha256 "$tmp" "$file"
   tar -xJf "${tmp}/${file}" -C "$tmp"
   mkdir -p "$target" "$HOME/.local/bin"

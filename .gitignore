@@ -25,3 +25,6 @@ auth.json
 *.pfx
 id_rsa
 id_ed25519
+# Python bytecode
+__pycache__/
+*.pyc
