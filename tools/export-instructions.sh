@@ -70,16 +70,45 @@ fi
 
 if [ "$apply" -eq 1 ]; then
   echo "== 秘密スキャン =="
-  python3 - "$repo/instructions" <<'PY'
+  denylist_file="$repo/tools/export-instructions.denylist.local"
+  python3 - "$repo/instructions" "$denylist_file" "$home_dir" <<'PY'
 import pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
-pats = [re.compile(r'github_pat_[A-Za-z0-9_]{30,}'), re.compile(r'ghp_[A-Za-z0-9]{30,}'),
-        re.compile(r'sk-[A-Za-z0-9]{30,}'), re.compile(r'AKIA[0-9A-Z]{16}'),
-        re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----')]
-hits = [str(p) for p in root.rglob('*') if p.is_file() and p.stat().st_size < 512*1024
-        and any(rx.search(p.read_text(errors='ignore')) for rx in pats)]
-print('  secret hits:', len(hits))
-if hits: sys.exit(2)
+denylist = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2] else None
+home = pathlib.Path(sys.argv[3]) if len(sys.argv) > 3 else pathlib.Path.home()
+user = home.name
+pats = [
+    ("github-token", re.compile(r"github_pat_[A-Za-z0-9_]{30,}")),
+    ("github-token", re.compile(r"ghp_[A-Za-z0-9]{30,}")),
+    ("api-key", re.compile(r"sk-[A-Za-z0-9]{30,}")),
+    ("aws-key", re.compile(r"AKIA[0-9A-Z]{16}")),
+    ("private-key", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
+]
+if user:
+    pats.append(("home-path", re.compile(r"/(?:home|Users)/" + re.escape(user) + r"/")))
+pats.append(("private-ipv4", re.compile(
+    r"(?<![0-9A-Za-z.])10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9])"
+    r"|(?<![0-9A-Za-z.])192\.168\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9])"
+    r"|(?<![0-9A-Za-z.])172\.(?:1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9])")))
+pats.append(("tailnet-host", re.compile(r"[A-Za-z0-9.-]+\.ts\.net")))
+if denylist and denylist.is_file():
+    for line in denylist.read_text(errors="ignore").splitlines():
+        entry = line.split("#", 1)[0].strip()
+        if entry:
+            pats.append(("denylist", re.compile(re.escape(entry))))
+hits = []
+for path in sorted(root.rglob("*")):
+    if not path.is_file() or path.stat().st_size >= 512 * 1024:
+        continue
+    text = path.read_text(errors="ignore")
+    for label, rx in pats:
+        if rx.search(text):
+            hits.append(f"{path}:{label}")
+print("  secret/private hits:", len(hits))
+for hit in hits[:20]:
+    print("   ", hit)
+if hits:
+    sys.exit(2)
 PY
   if [ "$commit" -eq 1 ]; then
     author_name="${GIT_AUTHOR_NAME:-$(git -C "$repo" config user.name 2>/dev/null || true)}"
