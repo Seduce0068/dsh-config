@@ -4,6 +4,7 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 生成日時: 2026-11-09 00:27 / 最終確認: 2026-11-30 02:30
 
 ## 重要（安全方針）
+
 - **秘密情報は含めていません**。APIキー、トークン、Cookie、Pocket IDのDB、会話履歴、セッション、
   OAuth2 Proxy/Pocket IDのシークレット、`dsh.env` の実値は除外しています。
 - メールアドレスは `<email>`、ntfy トピックは `${env:NTFY_TOPIC}`（実値は環境変数 `NTFY_TOPIC`）に置換しています。
@@ -15,6 +16,7 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 - 環境変数は「名前のみ」を `.env.example` に記載しています（値は空）。
 
 ## 検証
+
 - `tools/check-config.sh`: 設定例（JSONC対応）・YAML（テンプレート除外）・リンクの静的検証。
 - `tools/export-instructions.sh`: `instructions/` への同期。apply 時は秘密・private 情報（ホームパス、
   RFC1918、tailnet ホスト名、任意の denylist）を走査し、検出時はコミット前に中断する。
@@ -98,6 +100,7 @@ web / agentrouter プロファイルには `link:` / `file:` のローカル依�
 でランタイム行を確認」の順とする。再導入せずに `npm install` すると解決エラーになる。
 
 ## 収録内容
+
 - `docs/approval-matrix.md`: 承認区分（確認不要／1回確認／明示承認）と完了定義
 - `docs/notifications.md`: スマホ通知の構成、goal 中の抑制ルールと修正履歴
 - `AGENTS.md`: 指示の正本テンプレート（ツール別参照は `instructions/`）
@@ -125,6 +128,7 @@ web / agentrouter プロファイルには `link:` / `file:` のローカル依�
 再実装したりしないでください。
 
 ## 再現の考え方
+
 1. このPCの環境（Kubuntu/DSH）を再構築する際の参照資料。
 2. 秘密は別管理（パスワードマネージャ等）から投入する。
 3. 手順の詳細は `passkey-gateway/docs/` を参照。

@@ -1,24 +1,29 @@
 # 設定バックアップと復元（パスキーゲート）
 
 ## 作成物
+
 - `backup/passkey-config-<日時>.tar.gz`（0600・SHA256付き）
 - 含むもの: ゲート/登録/入口の compose・Caddyfile・env（**秘密を含む**）、起動スクリプト、systemd unit、Serve/UFW/待受/コンテナのスナップショット
 - 含むもの（自動バックアップ）: DSH の設定・**会話履歴**（`~/.dsh`, agentrouter の sessions/storages/profiles）
 - 含まないもの: Cookie、起動トークン、`.dsh-agentrouter/speech-to-text`（再生成可能なモデル）
 
 ## 注意
+
 - **秘密を含む**ため共有・チャット貼付・Git管理は禁止。0600 を維持する。
 - DB は別途バックアップする（下記）。
 
 ## DBバックアップ（Pocket ID）
+
 ```bash
 docker stop dsh-passkey-register-pocket-id
 cp -a <root>/register/data/pocket-id.db <root>/register/data/pocket-id.db.bak-$(date +%Y%m%d-%H%M%S)
 docker start dsh-passkey-register-pocket-id
 ```
+
 ※ 稼働中にコピーしない（WAL と不整合になる）。停止中に `-db` / `-wal` / `-shm` をそろえて退避するのが安全。
 
 ## 復元（新しい環境/設定破損時）
+
 1. アーカイブを展開し、`config/` を元のパスへ戻す
 2. `register/data/` に DB バックアップを戻す（**同じ ENCRYPTION_KEY** が必須）
 3. `systemctl --user daemon-reload && systemctl --user restart dsh-passkey-stack.service`
@@ -26,7 +31,8 @@ docker start dsh-passkey-register-pocket-id
 5. 3入口の疎通（`/` と `:8445` が302、`:8443/setup` が200）を確認
 
 ## 未対応（要判断）
-- 外付け記憶域（<disk>: <label> <size> NTFS / <disk>: HDD <size> NTFS）への**オフディスク複製**は未実施。
+
+- 外付け記憶域（<disk>: `<label>` <size> NTFS / <disk>: HDD <size> NTFS）への**オフディスク複製**は未実施。
   マウントと書き込みに伴うリスク・対象範囲を決めてから行う。
 - Timeshift は `Device: Not Selected`（0件）。NTFS は rsync モードの保存先に適さないため、
   別途 ext4 領域かデータバックアップ方式の選択が必要。
@@ -35,13 +41,14 @@ docker start dsh-passkey-register-pocket-id
 
 - スクリプト: `scripts/backup-offsite.sh`
 - タイマー: `dsh-backup-offsite.timer`（毎週日曜 04:00 前後、Persistent=true、ランダム遅延15分）
-- 保存先: 外付け ext4（<label>, <mount>）の `dsh-passkey-backup/auto-<日時>/`（**毎日04:00・最大10世代**）
+- 保存先: 外付け ext4（`<label>`, <mount>）の `dsh-passkey-backup/auto-<日時>/`（**毎日04:00・最大10世代**）
 - 内容: 設定（秘密含む）、DSHホームの設定と会話履歴、Pocket ID の整合DB、状態記録
 - 除外: `.dsh-agentrouter/speech-to-text`（231M・再生成可能なモデル）、`node_modules`
 - ディスク未接続時は**安全にスキップ**（exit 0、ログに SKIP）
 - 書き込み後にハッシュ検証、失敗時はログに FAIL を残す
 
 ### 復元ドリル（2026-11-08 実施）
+
 - ディスクを読み取り専用でマウントし、最新 `auto-*` の `sha256sum -c` → **全OK**
 - `config.tar.gz` 内にゲート設定・systemd unit・DSHセッションを確認
 - バックアップ内 `pocket-id.db` の `integrity_check` → **ok**、ユーザー1・パスキー2

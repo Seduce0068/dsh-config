@@ -32,6 +32,7 @@
 A を計画的に実施する（事前に <disk> の既存データを退避し、ユーザーの明示承認を得る）。
 
 ## 実施していないこと
+
 Timeshift の設定変更・デバイス再フォーマット・スナップショット作成は行っていない。
 
 ## 進捗（2026-11-08 17:43）
@@ -43,7 +44,7 @@ Timeshift の設定変更・デバイス再フォーマット・スナップシ�
 
 ## 実施結果（2026-11-08 17:57）
 
-- `<disk>` を **GPT + ext4（LABEL=<label>, UUID=<disk-uuid>）** に再構成。
+- `<disk>` を **GPT + ext4（`LABEL=<label>`, `UUID=<disk-uuid>`）** に再構成。
   - 実行前: `<label>` をルートNVMeへ退避し**SHA256一致**を確認。
   - 既存オフサイトバックアップ7世代もルートへ退避後に復元。
 - fstab: `UUID=<disk-uuid> /mnt/timeshift ext4 defaults,nofail 0 2`（USB未接続でも起動可）。
@@ -52,5 +53,6 @@ Timeshift の設定変更・デバイス再フォーマット・スナップシ�
 - 点検（毎日08:00）に「timeshift disk/snapshot」を追加。
 
 ## 注意
+
 - <disk>はext4のため**Windowsからは読めない**。
 - USB未接続時はスナップショット不可（fstabはnofailなので起動は継続）。

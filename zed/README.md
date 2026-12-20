@@ -2,9 +2,10 @@
 
 `~/.config/zed/` の実稼働設定と、DSH ACP / dsh-TUI 用ラッパーのバックアップ。
 Zed 1.28（公式）と zed-i18n 1.29.2（日本語UIビルド）を併用中。
+
 ## 構成
 
-```
+```text
 zed/
 ├── config/
 │   ├── settings.json   # ~/.config/zed/settings.json
@@ -60,6 +61,7 @@ zed-i18n ~/document/deepseek-harness/default-workspace
 （`en-US` を指定すると英語に戻る）。公式 Zed はこのキーを無視する。
 
 注意:
+
 - zed-i18n は `~/.config/zed/` と `~/.local/share/zed/` を公式 Zed と共有する。
   DB スキーマが 1.29 系に更新されるため、公式 1.28 に戻すと不整合が起きる可能性がある。
 - zed-i18n は内蔵自動更新を無効化している（`ZED_UPDATE_EXPLANATION`）。更新時は

@@ -167,7 +167,7 @@
 ### ユーザー環境
 
 - PC: Kubuntu 2026.04 LTS（<cpu> / <memory> / <disk> / <gpu> / <motherboard>）。ブラウザは Microsoft Edge Stable。
-- スマートフォン: <phone>（<phone-memory> / <phone-storage>）、Android 16、Microsoft Edge（Stable）。回線・プラン等の固有情報は記載しない。
+- スマートフォン: <phone>（`<phone-memory>` / `<phone-storage>`）、Android 16、Microsoft Edge（Stable）。回線・プラン等の固有情報は記載しない。
 - 自宅回線: <carrier>（ルーター <router>）。固有の回線情報は記載しない。
 - その他: ユーザスクリプトマネージャーは Violentmonkey。
 - 開発ツール: [mise](https://mise.jdx.dev/) をインストール済み。

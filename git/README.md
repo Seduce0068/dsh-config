@@ -13,7 +13,7 @@
 
 ## 構成
 
-```
+```text
 git/
 ├── config/
 │   ├── gitconfig        # ~/.gitconfig（実設定）

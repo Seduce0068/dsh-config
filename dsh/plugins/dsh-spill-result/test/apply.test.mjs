@@ -61,8 +61,7 @@ test('spill-result plugin rewrites oversized tool results', testOptions, async (
   assert.deepEqual(smallDecision.content, small)
 
   // 500-line result: replaced by a bounded excerpt with a spill footer; file exists.
-  const bigText =
-    Array.from({ length: 500 }, (_, i) => (i === 249 ? 'UNIQUE-MIDDLE-LINE-250' : String(i + 1))).join('\n') + '\n'
+  const bigText = `${Array.from({ length: 500 }, (_, i) => (i === 249 ? 'UNIQUE-MIDDLE-LINE-250' : String(i + 1))).join('\n')}\n`
   const big = [{ type: 'text', text: bigText }]
   const bigDecision = await listener(exec, { content: big, isError: false }, acceptNext(big))
   assert.equal(bigDecision.kind, 'accept')

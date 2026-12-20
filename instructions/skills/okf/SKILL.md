@@ -8,6 +8,7 @@ description: Generate, validate, and convert Open Knowledge Format (OKF) frontma
 ## Overview
 
 This skill handles OKF-compliant document generation with strict adherence to:
+
 - **OKF Specification**: YAML frontmatter with required/optional fields
 - **RFC 3339**: All timestamps with explicit UTC offset (e.g., `2026-09-19T09:00:00+09:00`)
 - **markdownlint**: Output must pass all markdownlint rules (MD013, MD025, MD041, etc.)
@@ -89,16 +90,19 @@ stale_after: "2027-03-19T09:00:00+09:00"
 ## RFC 3339 Timestamp Rules
 
 **ALWAYS** use explicit UTC offset. Never use:
+
 - `Z` suffix (use `+00:00` instead)
 - Date-only (`2026-09-19`)
 - Timezone names (`JST`, `UTC`)
 
 **Correct formats:**
+
 - `2026-09-19T09:00:00+09:00` (JST)
 - `2026-09-19T00:00:00+00:00` (UTC)
 - `2026-09-19T15:30:45-07:00` (PDT)
 
 **Get current timestamp:**
+
 ```bash
 date -u +"%Y-%m-%dT%H:%M:%S%z" | sed 's/\([+-]\)\([0-9]\{2\}\)\([0-9]\{2\}\)/\1\2:\3/'
 # Output: 2026-09-19T00:00:00+00:00
@@ -201,18 +205,23 @@ status: "draft"
 ```
 
 ### Step 2: {{ステップ名}}
+
 {{説明}}
 
 ## 検証
+
 - [ ] {{検証項目1}}
 - [ ] {{検証項目2}}
 
 ## ロールバック
+
 {{ロールバック手順}}
 
 ## 参照
+
 - [参照名]({{URL}})
-```
+
+```text
 
 ## Validation Checklist
 
@@ -263,6 +272,7 @@ rust-script scripts/okf_generate.rs \
 ```
 
 **Output:**
+
 ```yaml
 ---
 type: Reference

@@ -18,7 +18,7 @@ let sessionIdCounter = 0
 /** Stand-in for ntfy: records every publish and answers 200. */
 function startStandIn() {
   const standIn = {
-    route: (req, res) => {
+    route: (_req, res) => {
       res.statusCode = 503
       res.end('route not attached')
     },
