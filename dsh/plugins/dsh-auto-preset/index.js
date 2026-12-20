@@ -429,7 +429,7 @@ export function apply(ctx, config = {}) {
     if (!Array.isArray(inserted)) return null
     for (const message of inserted) {
       const source = message?.source
-      if (!source || source.kind !== 'user') continue
+      if (source?.kind !== 'user') continue
       const text = extractText(message)
       if (text.length === 0) continue
       return text

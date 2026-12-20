@@ -49,7 +49,7 @@ LAYOUT = {
 def check_zed_stopped():
     import subprocess
     try:
-        r = subprocess.run(["pgrep", "-x", "zed-editor"], capture_output=True)
+        r = subprocess.run(["pgrep", "-x", "zed-editor"], capture_output=True, check=False)
     except FileNotFoundError:
         print("エラー: pgrep が見つかりません。Zed が停止していることを確認してください。", file=sys.stderr)
         sys.exit(1)

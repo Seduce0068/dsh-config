@@ -119,33 +119,13 @@ function createLog(ctx) {
 }
 
 /**
- * Encode a header value that may hold non-ASCII text as an RFC 2047 encoded
- * word. Node's fetch only accepts ByteString header values, and ntfy stores a
- * `Title` header verbatim, so the phone would otherwise show literal `%E6..`
- * or `=?UTF-8?B?..` text. RFC 2047 also requires the encoded word to sit on a
- * line of its own, which becomes the `X-Title` header ntfy documents for
- * non-ASCII titles.
- * @param text - the human-facing string.
- * @param kind - header kind, kept for call-site readability.
- * @returns the same text when it is plain ASCII.
- */
-function encodeHeaderWord(text, kind) {
-  void kind
-  // eslint-disable-next-line no-control-regex
-  if (!/[^\x00-\x7F]/u.test(text)) return text
-  const encoded = Buffer.from(text, 'utf8').toString('base64')
-  return `=?UTF-8?B?${encoded}?=`
-}
-
-/**
  * Build the title headers: ASCII titles ride `Title`, non-ASCII ones ride
  * `X-Title` as an RFC 2047 encoded word, which the ntfy apps decode back.
  * @param text - the notification title.
  * @returns the headers to merge into the request.
  */
 function titleHeader(text) {
-  // eslint-disable-next-line no-control-regex
-  if (!/[^\x00-\x7F]/u.test(text)) return { Title: text }
+  if (!/\P{ASCII}/u.test(text)) return { Title: text }
   return { 'X-Title': `=?UTF-8?B?${Buffer.from(text, 'utf8').toString('base64')}?=` }
 }
 

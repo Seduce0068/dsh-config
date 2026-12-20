@@ -85,7 +85,6 @@ describe('{{CONSUMER}} -> {{PROVIDER}}', () => {
 - 契約にないパス・メソッド_combination は拒否されることを確認する
 - provider が evolution (破壊的変更) を含む場合は，
   破壊的変更である旨を契約ファイルに記録する
-
 - 契約の再生成は CI で行い，手元での手編集を禁止する
 
 ## 6. Traceability

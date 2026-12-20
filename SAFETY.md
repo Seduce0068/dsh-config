@@ -3,6 +3,7 @@
 以下は**このリポジトリに含めていません**。
 
 ## 完全に除外
+
 - `<home>/.config/opencode/dsh.env`（APIキー・GITHUB_MCP_TOKEN等）
 - `passkey-gateway/oauth2-proxy/oauth2-proxy.env`、`pocket-id/pocket-id.env`、`register/pocket-id.env`
 - Pocket ID の DB（`*.db`）とバックアップ
@@ -11,6 +12,7 @@
 - ログ（`docs/*.log`）
 
 ## マスク
+
 - ホームディレクトリ → `<home>`（復元時の展開先は文脈依存。README「プレースホルダの展開」を参照）
 - 公開IPv4 → `<PUBLIC_IP>`
 - tailnet IPv4（100.x）→ `<TAILNET_IP>`
@@ -30,4 +32,5 @@
 - 環境情報の列・数値 → `<diskpart>` / `<fstype>` / `<iface>` / `<used>` / `<free>` / `<shared>` / `<cache>` / `<available>` / `<swap>` / `<avail>` / `<pct>`（列ごとに意味が異なるため一括置換しない）
 
 ## 環境変数
+
 `.env.example` に**変数名のみ**を記載（値は空）。

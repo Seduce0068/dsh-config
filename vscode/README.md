@@ -5,7 +5,7 @@
 
 ## 構成
 
-```
+```text
 vscode/
 ├── config/
 │   ├── settings.json            # ~/.config/Code/User/settings.json（実設定）

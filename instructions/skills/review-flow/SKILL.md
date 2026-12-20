@@ -4,12 +4,16 @@ description: >-
   レビュープロセス全体を管理する。PR作成→自動チェック→クロスレビュー→承認→マージのパイプラインを定義し、ゲート条件とエスカレーションを制御する。敵対的レビュー設定を含む。
 ---
 
+# review-flow
+
 ## 目的
+
 レビューの「抜け・遅れ・属人化」を防ぎ、品質ゲートを自動化する。敵対的視点での自動拒否ルールを組み込み、人的バイアスを排除する。
 
 ## パイプライン定義
 
 ### Stage 1: 自動検証（ゲート: 必須通過 / 敵対的判定）
+
 | チェック | ツール | 失敗時アクション | 敵対的閾値 |
 | --- | --- | --- | --- |
 | Lint | `npm run lint` / `cargo clippy` / `ruff` | **Auto-Reject** | warning 0 件必須 |
@@ -22,6 +26,7 @@ description: >-
 | 秘密情報ハードコード | `grep -rE "(api[_-]?key|secret|token|password)\s*="` | **Auto-Reject** | マッチ 0 件 |
 
 ### Stage 2: クロスレビュー（`cross-review` スキル / 敵対的統合）
+
 - 3視点並列実行（security / arch / ops）
 - **Critical/High あり → Auto-Reject（差し戻し）**
 - **Medium 以上 → 条件付き承認**（修正コミット必須、再ゲート通過までブロック）
@@ -30,6 +35,7 @@ description: >-
 - **敵対的ルール**: 同一指摘が 2 回以上繰り返される → Auto-Reject（学習不足とみなす）
 
 ### Stage 3: 承認・マージ（敵対的最終ゲート）
+
 - 必須承認者: **コードオーナー全員 + セキュリティオーナー**（Critical案件時）
 - **単独承認不可**（最低 2 名以上の LGTM 必須）
 - マージ戦略: Squash + 線形履歴 + 署名コミット必須
@@ -39,6 +45,7 @@ description: >-
 ## CODEOWNERS 相当の自動アサインルール
 
 ### 所有者マッピング（`.opencode/owners.yml` で管理）
+
 ```yaml
 # パターン優先順位: 詳細 > 一般
 # すべてのパスはリポジトリルートからの相対パス
@@ -84,17 +91,19 @@ description: >-
 ```
 
 ### アサインアルゴリズム
+
 1. 変更ファイル一覧取得: `git diff --name-only BASE..HEAD`
 2. 各ファイルをパターンマッチング（最長一致優先）
 3. マッチしたオーナー集合を和集合
-3. **最低 2 名**確保（不足時は `team-lead` + `platform-team` を補完）
-4. 自己アサイン除外（作者 ≠ レビュアー）
-5. 不在者除外（`owners.yml` に `unavailable: true` フラグ）
-6. 通知: `/review-flow assign <pr-number>` で実行・通知
+4. **最低 2 名**確保（不足時は `team-lead` + `platform-team` を補完）
+5. 自己アサイン除外（作者 ≠ レビュアー）
+6. 不在者除外（`owners.yml` に `unavailable: true` フラグ）
+7. 通知: `/review-flow assign <pr-number>` で実行・通知
 
 ## CI/CD 連携（`gate-check` 実行インターフェース）
 
 ### GitHub Actions
+
 ```yaml
 # .github/workflows/review-gate.yml
 name: Review Gate Check
@@ -138,6 +147,7 @@ jobs:
 ```
 
 ### GitLab CI
+
 ```yaml
 # .gitlab-ci.yml
 review_gate_check:
@@ -158,6 +168,7 @@ review_gate_check:
 ```
 
 ### ローカル/汎用実行
+
 ```bash
 # PR番号指定
 opencode run "/review-flow gate-check 123"
@@ -170,6 +181,7 @@ opencode run "/review-flow gate-check 123 --json" > gate-result.json
 ```
 
 **出力形式（JSON）:**
+
 ```json
 {
   "passed": true,
@@ -189,6 +201,7 @@ opencode run "/review-flow gate-check 123 --json" > gate-result.json
 ## 敵対的レビュー設定
 
 ### 自動拒否トリガー
+
 | 条件 | アクション | 理由 |
 | --- | --- | --- |
 | Stage 1 で 1 件でも失敗 | **即座に Reject** | 品質基準未達 |
@@ -199,12 +212,14 @@ opencode run "/review-flow gate-check 123 --json" > gate-result.json
 | Stage 3 再ゲート失敗 | **Reject** | リグレッション混入 |
 
 ### バイアス排除ルール
+
 - 作者の過去実績による甘い判断 **禁止**
 - 「動くから OK」判断 **禁止**（テスト・型・Lint で担保）
 - 「後で直す」TODO コメント **禁止**（Issue 化必須）
 - レビュアーの主観「好み」 **禁止**（規約・ADR 根拠必須）
 
 ### 敵対的テスト生成（オプション）
+
 - 変更コードに対する **境界値・異常系・プロパティベーステスト** を自動生成提案
 - 既存テストの **ミューテーションテスト** 実行（生存ミュータント = テスト不足 = Reject）
 - 採用する技法は ISO/IEC/IEEE 29119-4 の節番号を明記する
@@ -238,6 +253,7 @@ Stage 1 の観点として確認できる。判定は shall/should の引用で�
 ## メトリクス蓄積（SQLite / `~/.local/share/opencode/review-metrics.db`）
 
 ### スキーマ
+
 ```sql
 CREATE TABLE reviews (
   id INTEGER PRIMARY KEY,
@@ -280,11 +296,13 @@ CREATE INDEX idx_findings_severity ON findings(severity);
 ```
 
 ### 記録タイミング
+
 - `gate-check` 実行時 → Stage 1 結果記録
 - `cross-review` 完了時 → Stage 2 指摘・判定記録
 - マージ/クローズ時 → Stage 3 結果・総括記録
 
 ### クエリ例
+
 ```sql
 -- 平均レビュー時間（直近30日）
 SELECT AVG(total_duration_ms)/60000.0 AS avg_minutes FROM reviews 
@@ -315,6 +333,7 @@ FROM reviews GROUP BY author;
 | `/review-flow metrics [--days 30] [--json]` | メトリクス集計表示 |
 
 ## 権限
+
 - `read`, `glob`, `grep` 全許可
 - `shell`: CIツール実行パターンのみ許可（`npm run *`, `cargo *`, `pytest`, `gitleaks`, `trufflehog`, `madge`, `gh`, `glab` 等）
 - `write`: レポート・メトリクスDB出力先のみ

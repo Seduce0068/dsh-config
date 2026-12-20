@@ -19,21 +19,23 @@ trap 'rm -f "$report"' EXIT
 	printf '\n===== %s =====\n' "$(date -Is)"
 	# ゲート
 	for p in 14180 14181 14182; do
-		c=$(code "http://127.0.0.1:$p/ping"); [ "$c" = 200 ] && ok "gate ping :$p" "$c" || ng "gate ping :$p" "$c"
+		c=$(code "http://127.0.0.1:$p/ping")
+		if [ "$c" = 200 ]; then ok "gate ping :$p" "$c"; else ng "gate ping :$p" "$c"; fi
 	done
 	# 入口
 	for pair in "https://$H/|302" "https://$H:8445/|302" "https://$H:8443/.well-known/openid-configuration|200"; do
 		u="${pair%|*}"; want="${pair#*|}"; c=$(code "$u")
-		[ "$c" = "$want" ] && ok "entry $(printf '%s' "$u" | sed "s|https://$H||")" "$c" || ng "entry $u" "$c"
+		if [ "$c" = "$want" ]; then ok "entry $(printf '%s' "$u" | sed "s|https://$H||")" "$c"; else ng "entry $u" "$c"; fi
 	done
-	c=$(codeh "http://127.0.0.1:14443/setup" "$H"); [ "$c" = 404 ] && ok "setup blocked" "$c" || wrn "setup status" "$c"
+	c=$(codeh "http://127.0.0.1:14443/setup" "$H")
+	if [ "$c" = 404 ]; then ok "setup blocked" "$c"; else wrn "setup status" "$c"; fi
 	# 旧 /agent は :8445 へ 308 リダイレクト（ブックマーク互換）
 	lc=$(codeh "http://127.0.0.1:18890/agent/" "$H")
-	[ "$lc" = 308 ] && ok "legacy /agent redirect" "$lc" || wrn "legacy /agent redirect" "$lc"
+	if [ "$lc" = 308 ]; then ok "legacy /agent redirect" "$lc"; else wrn "legacy /agent redirect" "$lc"; fi
 	# ホスト検証
 	for p in 18888 18889 18890; do
 		c=$(codeh "http://127.0.0.1:$p/" "attacker.invalid")
-		[ "$c" = 400 ] && ok "host check :$p" "$c" || ng "host check :$p" "$c"
+		if [ "$c" = 400 ]; then ok "host check :$p" "$c"; else ng "host check :$p" "$c"; fi
 	done
 	# opencode 遮断
 	if sudo -n /usr/local/sbin/dsh-root-helper check-block 2>/dev/null; then ok "opencode tailnet block" "rule"; else wrn "opencode tailnet block" "missing"; fi
@@ -46,7 +48,7 @@ trap 'rm -f "$report"' EXIT
 	fi
 	# Serve
 	n=$(tailscale serve status --json 2>/dev/null | python3 -c 'import json,sys;print(len(json.load(sys.stdin).get("Web",{})))' 2>/dev/null || echo 0)
-	[ "$n" = 3 ] && ok "serve mappings" "$n" || wrn "serve mappings" "$n"
+	if [ "$n" = 3 ]; then ok "serve mappings" "$n"; else wrn "serve mappings" "$n"; fi
 	# 証明書
 	cert="<home>/.dsh/certs/cert.pem"
 	if [ -f "$cert" ]; then
@@ -56,32 +58,32 @@ trap 'rm -f "$report"' EXIT
 	else wrn "tls cert expiry" "missing"; fi
 	# ディスク/メモリ
 	use=$(df --output=pcent / | tail -n1 | tr -dc '0-9')
-	[ "$use" -lt 90 ] && ok "root disk used" "${use}%" || wrn "root disk used" "${use}%"
+	if [ "$use" -lt 90 ]; then ok "root disk used" "${use}%"; else wrn "root disk used" "${use}%"; fi
 	mem=$(free | awk '/^Mem:/{printf "%d", $3/$2*100}')
-	[ "$mem" -lt 90 ] && ok "memory used" "${mem}%" || wrn "memory used" "${mem}%"
+	if [ "$mem" -lt 90 ]; then ok "memory used" "${mem}%"; else wrn "memory used" "${mem}%"; fi
 	# バックアップ
 	last=$(grep -h 'OK:' "$root/docs/backup-offsite.log" 2>/dev/null | tail -n1 | cut -d' ' -f1)
 	if [ -n "$last" ]; then
 		age=$(( ( $(date +%s) - $(date -d "$last" +%s) ) / 86400 ))
-		[ "$age" -le 8 ] && ok "last offsite backup" "${age}d ago" || wrn "last offsite backup" "${age}d ago"
+		if [ "$age" -le 8 ]; then ok "last offsite backup" "${age}d ago"; else wrn "last offsite backup" "${age}d ago"; fi
 	else wrn "last offsite backup" "none"; fi
 	# Timeshift
 	if mountpoint -q /mnt/timeshift 2>/dev/null; then
 		tu=$(df --output=pcent /mnt/timeshift | tail -n1 | tr -dc '0-9')
-		[ "$tu" -lt 90 ] && ok "timeshift disk used" "${tu}%" || wrn "timeshift disk used" "${tu}%"
-		latest=$(ls -1d /mnt/timeshift/timeshift/snapshots/*/ 2>/dev/null | sort | tail -n1)
+		if [ "$tu" -lt 90 ]; then ok "timeshift disk used" "${tu}%"; else wrn "timeshift disk used" "${tu}%"; fi
+		latest=$(find /mnt/timeshift/timeshift/snapshots -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n1)
 		if [ -n "$latest" ]; then
 			hd=$(date -d "@$(stat -c %Y "$latest")" +%Y-%m-%d 2>/dev/null)
 			age=$(( ( $(date +%s) - $(stat -c %Y "$latest") ) / 86400 ))
-			[ "$age" -le 15 ] && ok "timeshift snapshot" "${hd} (${age}d)" || wrn "timeshift snapshot" "${hd} (${age}d)"
+			if [ "$age" -le 15 ]; then ok "timeshift snapshot" "${hd} (${age}d)"; else wrn "timeshift snapshot" "${hd} (${age}d)"; fi
 		else wrn "timeshift snapshot" "none"; fi
 	else wrn "timeshift mount" "not mounted"; fi
 
 	# 再起動待ち
-	[ -f /var/run/reboot-required ] && wrn "reboot required" "pending" || ok "reboot required" "no"
+	if [ -f /var/run/reboot-required ]; then wrn "reboot required" "pending"; else ok "reboot required" "no"; fi
 	# 失敗unit
 	fu=$(systemctl --failed --no-legend 2>/dev/null | wc -l)
-	[ "$fu" -eq 0 ] && ok "failed system units" "$fu" || wrn "failed system units" "$fu"
+	if [ "$fu" -eq 0 ]; then ok "failed system units" "$fu"; else wrn "failed system units" "$fu"; fi
 } >"$report" 2>&1
 
 cat "$report"

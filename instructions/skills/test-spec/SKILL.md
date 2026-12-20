@@ -4,6 +4,8 @@ description: >-
   テスト仕様書・テストコード・エビデンスの標準化・生成・検証。ISO/IEC/IEEE 29119 準拠の構造に OWASP・SP 800・Common Criteria のカタログを対応させる。
 ---
 
+# test-spec
+
 ## 目的
 
 - テスト仕様の「書きっぱなし・古い・実装と乖離」を防ぐ

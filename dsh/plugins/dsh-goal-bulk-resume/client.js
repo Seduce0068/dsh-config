@@ -106,14 +106,14 @@ window.__ModuleLoader__.load({
     let seq = 0;
     function useUniqueId() {
       const ref = React.useRef(null);
-      if (ref.current === null) ref.current = 'gbr-' + (++seq);
+      if (ref.current === null) ref.current = `gbr-${++seq}`;
       return ref.current;
     }
 
     function errText(result) {
-      const error = result && result.error;
+      const error = result?.error;
       if (!error) return 'unknown error';
-      return error.message ? (error.code ? error.message + ' (' + error.code + ')' : error.message) : String(error.code || error);
+      return error.message ? (error.code ? `${error.message} (${error.code})` : error.message) : String(error.code || error);
     }
 
     function shortId(id) {
@@ -152,7 +152,7 @@ window.__ModuleLoader__.load({
           const dialog = dialogRef.current;
           if (dialog !== null) dialog.showModal();
         } catch (cause) {
-          setError(String(cause && cause.message ? cause.message : cause));
+          setError(String(cause?.message ? cause.message : cause));
           setPhase('error');
         } finally {
           busyRef.current = false;
@@ -171,7 +171,7 @@ window.__ModuleLoader__.load({
           setResult({ ...done, skipped: plan.skipped.length });
           setPhase('done');
         } catch (cause) {
-          setError(String(cause && cause.message ? cause.message : cause));
+          setError(String(cause?.message ? cause.message : cause));
           setPhase('error');
         } finally {
           busyRef.current = false;
@@ -212,13 +212,13 @@ window.__ModuleLoader__.load({
               ? h('div', { className: cls.empty }, t('confirm.empty'))
               : plan.targets.map(target => h('div', { className: cls.row, key: target.sessionId, role: 'listitem' },
                 h('span', { className: cls.session, title: target.sessionId }, shortId(target.sessionId)),
-                h('span', { className: cls.phase }, t(phaseKey(target)) + (target.blockedReason ? ' — ' + target.blockedReason : '')),
+                h('span', { className: cls.phase }, `${t(phaseKey(target))}${target.blockedReason ? ` — ${target.blockedReason}` : ''}`),
                 h('span', { className: cls.objective }, target.objective)
               ))
           ),
           (plan.skipped.length > 0 || plan.failures.length > 0)
             && h('p', { className: cls.note },
-              t('confirm.note') + '  skipped=' + plan.skipped.length + ' failed=' + plan.failures.length)
+              `${t('confirm.note')}  skipped=${plan.skipped.length} failed=${plan.failures.length}`)
         ),
         h('form', { className: cls.form, method: 'dialog' },
           h('button', { value: 'cancel', autoFocus: true }, t('confirm.cancel')),
@@ -253,11 +253,11 @@ window.__ModuleLoader__.load({
             flow.phase === 'scanning' && h('span', {
               className: cls.status, role: 'progressbar',
               'aria-valuemin': 0, 'aria-valuemax': flow.progress.total, 'aria-valuenow': flow.progress.done,
-            }, t('status.scanning') + ' ' + flow.progress.done + '/' + flow.progress.total),
+            }, `${t('status.scanning')} ${flow.progress.done}/${flow.progress.total}`),
             flow.phase === 'running' && h('span', {
               className: cls.status, role: 'progressbar',
               'aria-valuemin': 0, 'aria-valuemax': flow.progress.total, 'aria-valuenow': flow.progress.done,
-            }, t('status.running') + ' ' + flow.progress.done + '/' + flow.progress.total),
+            }, `${t('status.running')} ${flow.progress.done}/${flow.progress.total}`),
             flow.phase === 'done' && flow.result && h('span', {
               className: cls.status, role: 'status',
               title: flow.failures.length > 0 ? flow.failures.join('\n') : undefined,
@@ -302,7 +302,7 @@ window.__ModuleLoader__.load({
       for (const session of sessions) {
         const got = await ctx.remote.goals.get(session.sessionId);
         if (!got.ok) {
-          failures.push(shortId(session.sessionId) + ': ' + errText(got));
+          failures.push(`${shortId(session.sessionId)}: ${errText(got)}`);
         } else {
           const goal = got.value;
           if (goal === undefined || goal === null || goal.phase === 'complete'
@@ -315,7 +315,7 @@ window.__ModuleLoader__.load({
               revision: goal.revision,
               phase: goal.phase,
               objective: goal.objective,
-              blockedReason: goal.blockedReason && goal.blockedReason.message,
+              blockedReason: goal.blockedReason?.message,
             });
           }
         }
@@ -332,7 +332,7 @@ window.__ModuleLoader__.load({
       for (const target of targets) {
         const result = await ctx.remote.goals.resume(target.sessionId, { id: target.id, revision: target.revision });
         if (result.ok) resumed++;
-        else { failed++; failures.push(shortId(target.sessionId) + ': ' + errText(result)); }
+        else { failed++; failures.push(`${shortId(target.sessionId)}: ${errText(result)}`); }
         done++;
         onProgress(done, targets.length);
       }
@@ -343,7 +343,7 @@ window.__ModuleLoader__.load({
       inject: ['slots', 'locale', 'remote', 'remote.goals', 'remote.session'],
       apply(ctx) {
         ctx.effect(() => {
-          if (typeof document !== 'undefined' && document.querySelector('style[data-plugin-css=' + JSON.stringify(tagId) + ']') === null) {
+          if (typeof document !== 'undefined' && document.querySelector(`style[data-plugin-css=${JSON.stringify(tagId)}]`) === null) {
             const tag = document.createElement('style');
             tag.dataset.plugin = '@local/dsh-goal-bulk-resume';
             tag.dataset.pluginCss = tagId;
@@ -369,7 +369,7 @@ window.__ModuleLoader__.load({
           id: 'goal-bulk-resume',
           order: 90,
           locale: NS,
-          inject: props => ({ ...callbacks(), onDismiss: props && props.onDismiss }),
+          inject: props => ({ ...callbacks(), onDismiss: props?.onDismiss }),
         }, SidebarAction));
       },
     };

@@ -12,6 +12,7 @@ tmp_tsv="$(mktemp "${TMPDIR:-/tmp}/repo-inventory.XXXXXX")"
 out_tmp=""
 trap 'rm -f "$tmp_tsv" "${out_tmp:-}"' EXIT
 
+# shellcheck disable=SC2016
 gh repo list --limit 500 \
   --json nameWithOwner,visibility,isFork,isArchived \
   --jq '

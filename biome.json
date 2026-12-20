@@ -1,0 +1,13 @@
+{
+  "overrides": [
+    {
+      "includes": ["zed/**/*.json", "vscode/**/*.json"],
+      "json": {
+        "parser": {
+          "allowComments": true,
+          "allowTrailingCommas": true
+        }
+      }
+    }
+  ]
+}
