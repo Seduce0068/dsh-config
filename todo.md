@@ -42,7 +42,7 @@ status: current
 
 ## メモ
 
-- グローバルTODO: `~/.config/opencode/todo.md`（複数プロジェクト横断のタスク用）。
+- グローバルTODO: 複数プロジェクト横断のタスクは各環境の管理場所（または別リポジトリのトラッカー）で管理する。
 - 11/20 のパッチは再適用しない（効果 < 副作用リスク）。記録は `work/dsh-session-cache/` に残す。
 - 検証記録: `passkey-gateway/docs/session-cache-verification-2026-11-22.md`
 - 現行方針: `passkey-gateway/docs/session-local-cache-adr-2026-11-22.md`
