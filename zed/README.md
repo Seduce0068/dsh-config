@@ -17,7 +17,8 @@ zed/
 │   ├── dsh-acp         # ~/.local/bin/dsh-acp（ACP ラッパー、700）
 │   ├── dsh-tui         # ~/.local/bin/dsh-tui（TUI ラッパー、700）
 │   └── zed-i18n        # ~/.local/bin/zed-i18n（日本語 UI ビルドの起動ラッパー、700）
-├── restore-layout.py   # 3ペインレイアウト復元スクリプト
+├── restore-layout.rs   # 3ペインレイアウト復元スクリプト（Rust 標準版）
+├── restore-layout.py   # 3ペインレイアウト復元スクリプト（互換用）
 └── settings.example.jsonc  # 最小設定例（公開参照用）
 ```
 
@@ -73,14 +74,16 @@ zed-i18n ~/document/deepseek-harness/default-workspace
 Zed はパネル配置（左/右/下 と active panel）を SQLite DB
 （`~/.local/share/zed/db/0-stable/db.sqlite` の `workspaces` テーブル）に保存する。
 新規プロジェクトを開いた直後や、Zed 更新後にレイアウトが初期化された場合は
-`restore-layout.py` で 3ペイン（左=Project Panel / 右=AgentPanel / 下=TerminalPanel）に戻せる。
+`restore-layout.rs` で 3ペイン（左=Project Panel / 右=AgentPanel / 下=TerminalPanel）に戻せる。
 
 ```bash
 # Zed を停止してから実行（稼働中は DB が上書きされる）
 pkill -x zed-editor; sleep 2
-python3 zed/restore-layout.py                                   # default-workspace
-python3 zed/restore-layout.py /path/to/other-project            # 任意のプロジェクト
-zed ~/document/deepseek-harness/default-workspace              # 再起動
+rustc --edition 2021 -D warnings zed/restore-layout.rs -o /tmp/restore-layout
+/tmp/restore-layout                                             # default-workspace
+/tmp/restore-layout /path/to/other-project                      # 任意のプロジェクト
+rm -f /tmp/restore-layout
+zed ~/document/deepseek-harness/default-workspace               # 再起動
 ```
 
 バックアップは `db.sqlite.bak-<timestamp>` に自動作成。
