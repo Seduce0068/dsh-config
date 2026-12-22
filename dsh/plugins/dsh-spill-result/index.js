@@ -1,6 +1,15 @@
 import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import z from '@deepseek-ai/schemastery'
-import { needsSpill, extractTextBlocks, buildReplacementContent } from './lib/pure.js'
+import {
+  buildReplacementContent,
+  defaultSpillDir,
+  extractTextBlocks,
+  needsSpill,
+  resolveSpillDir,
+  resolveSpillScript,
+  spillScriptCandidates,
+} from './lib/pure.js'
 
 /**
  * @local/dsh-spill-result — Host-only Cordis plugin.
@@ -21,11 +30,11 @@ import { needsSpill, extractTextBlocks, buildReplacementContent } from './lib/pu
 /** Validated config is handed to `apply` as its second argument. */
 export const Config = z.object({
   enabled: z.boolean().default(true),
-  /** Spill directory passed to the spill binary (default /tmp/dsh-spill). */
-  spillDir: z.string().default('/tmp/dsh-spill'),
+  /** Spill directory (default $XDG_CACHE_HOME/dsh-spill or ~/.cache/dsh-spill). */
+  spillDir: z.string().default(defaultSpillDir()),
   /** Spill executable. Default: `rust-script` running `spillScript`. */
   spillCommand: z.string().default('rust-script'),
-  /** Path to spill.rs; used only when non-empty (prepended to the argv). */
+  /** Path to spill.rs (default: resolved relative to this module for `rust-script`). */
   spillScript: z.string().default(''),
   maxLines: z.number().default(120),
   maxBytes: z.number().default(8192),
@@ -37,12 +46,15 @@ export const Config = z.object({
   excludeTools: z.array(z.string()).default([]),
 })
 
-function normalizeConfig(config = {}) {
+export function normalizeConfig(config = {}) {
+  const spillCommand =
+    typeof config.spillCommand === 'string' && config.spillCommand !== '' ? config.spillCommand : 'rust-script'
+  const candidates = spillScriptCandidates(import.meta.url)
   return {
     enabled: config.enabled !== false,
-    spillDir: typeof config.spillDir === 'string' && config.spillDir !== '' ? config.spillDir : '/tmp/dsh-spill',
-    spillCommand: typeof config.spillCommand === 'string' && config.spillCommand !== '' ? config.spillCommand : 'rust-script',
-    spillScript: typeof config.spillScript === 'string' ? config.spillScript : '',
+    spillDir: resolveSpillDir(config.spillDir),
+    spillCommand,
+    spillScript: resolveSpillScript(config.spillScript, spillCommand, candidates, existsSync),
     maxLines: Number.isFinite(config.maxLines) && config.maxLines > 0 ? Math.floor(config.maxLines) : 120,
     maxBytes: Number.isFinite(config.maxBytes) && config.maxBytes > 0 ? Math.floor(config.maxBytes) : 8192,
     headLines: Number.isFinite(config.headLines) && config.headLines >= 0 ? Math.floor(config.headLines) : 20,
@@ -57,7 +69,8 @@ function normalizeConfig(config = {}) {
  * `{ stdout, stderr }` on exit 0, or null on any failure (spawn error,
  * timeout, non-zero exit, oversized collected output).
  */
-export function runSpillFilter(text, cfg, label) {
+export function runSpillFilter(text, rawConfig, label) {
+  const cfg = normalizeConfig(rawConfig)
   return new Promise((resolve) => {
     const args = []
     if (cfg.spillScript !== '') args.push(cfg.spillScript)
