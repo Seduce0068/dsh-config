@@ -87,11 +87,12 @@ Python や npm では展開されず復元が失敗する。
 
 ## ローカル依存の扱い
 
-web / agentrouter プロファイルには `link:` / `file:` のローカル依存が含まれる。
+web / headless / agentrouter プロファイルには `link:` / `file:` のローカル依存が含まれる。
 公開リポジトリ単体では解決できないため、利用者は各自の環境で次を再導入する。
 
 - ブラウザ自動化 MCP（Chrome DevTools / Firefox / Playwright）
-- 通知（`dsh-ntfy-notify`）、リトライ（`dsh-resilient-retry`）
+- 通知（`dsh-ntfy-notify`）、リトライ（`dsh-resilient-retry`）、
+  長大出力の退避（`@local/dsh-spill-result`、ソースは `dsh/plugins/dsh-spill-result/`）
 - 自動 preset、ゴール一括再開、MCP 再読み込みバリアント
 - fork tgz（`dsh-mobile-maxxing`）
 
