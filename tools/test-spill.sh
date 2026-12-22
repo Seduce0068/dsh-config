@@ -7,6 +7,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SPILL_RS="${SPILL_RS:-$SCRIPT_DIR/spill.rs}"
 WORK="$(mktemp -d)"
 export DSH_SPILL_DIR="$WORK/spill"
+# Changing HOME in the default-dir tests must not hide the installed Rust
+# toolchain; keep the real rustup/cargo homes visible to rust-script.
+if [ -z "${RUSTUP_HOME:-}" ] && [ -d "$HOME/.rustup" ]; then export RUSTUP_HOME="$HOME/.rustup"; fi
+if [ -z "${CARGO_HOME:-}" ] && [ -d "$HOME/.cargo" ]; then export CARGO_HOME="$HOME/.cargo"; fi
 PASS=0
 FAIL=0
 
@@ -132,6 +136,89 @@ echo "== 10. missing command -> 127 =="
 spill --label nf -- dsh-spill-nonexistent-cmd-xyz >/dev/null 2>&1
 rc=$?
 check "not-found exit 127" test "$rc" -eq 127
+
+echo "== 11. default spill dir: XDG_CACHE_HOME =="
+XDG_ROOT="$WORK/xdg-root"
+seq 1 200 | sed 's/^199$/XDG-MIDDLE-MARKER/' | \
+  env -u DSH_SPILL_DIR XDG_CACHE_HOME="$XDG_ROOT" \
+  rust-script "$SPILL_RS" --filter --label xdg-default > "$WORK/out.txt" 2> "$WORK/err.txt"
+rc=$?
+check "XDG default exit 0" test "$rc" -eq 0
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "XDG_CACHE_HOME/dsh-spill used" test "$(dirname "$SPILL_PATH")" = "$XDG_ROOT/dsh-spill"
+check "XDG spill file exists" test -f "$SPILL_PATH"
+seq 1 200 | sed 's/^198$/XDG-EMPTY-ENV-MARKER/' | \
+  env DSH_SPILL_DIR= XDG_CACHE_HOME="$XDG_ROOT" \
+  rust-script "$SPILL_RS" --filter --label xdg-empty-env > "$WORK/out.txt" 2> "$WORK/err.txt"
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "empty DSH_SPILL_DIR falls through to XDG_CACHE_HOME" test "$(dirname "$SPILL_PATH")" = "$XDG_ROOT/dsh-spill"
+PRECEDENCE_DIR="$WORK/dsh-precedence-spill"
+seq 1 200 | sed 's/^190$/DSH-PRECEDENCE-MARKER/' | \
+  env DSH_SPILL_DIR="$PRECEDENCE_DIR" XDG_CACHE_HOME="$XDG_ROOT" \
+  rust-script "$SPILL_RS" --filter --label dsh-precedence > "$WORK/out.txt" 2> "$WORK/err.txt"
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "DSH_SPILL_DIR takes precedence over XDG_CACHE_HOME" test "$(dirname "$SPILL_PATH")" = "$PRECEDENCE_DIR"
+check "DSH_SPILL_DIR spill file exists" test -f "$SPILL_PATH"
+
+echo "== 12. default spill dir: HOME/.cache/dsh-spill =="
+FAKE_HOME="$WORK/fake-home"
+mkdir -p "$FAKE_HOME"
+seq 1 200 | sed 's/^197$/HOME-MIDDLE-MARKER/' | \
+  env -u DSH_SPILL_DIR -u XDG_CACHE_HOME HOME="$FAKE_HOME" \
+  rust-script "$SPILL_RS" --filter --label home-default > "$WORK/out.txt" 2> "$WORK/err.txt"
+rc=$?
+check "HOME default exit 0" test "$rc" -eq 0
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "HOME/.cache/dsh-spill used" test "$(dirname "$SPILL_PATH")" = "$FAKE_HOME/.cache/dsh-spill"
+check "HOME cache spill file exists" test -f "$SPILL_PATH"
+seq 1 200 | sed 's/^196$/HOME-EMPTY-XDG-MARKER/' | \
+  env -u DSH_SPILL_DIR XDG_CACHE_HOME= HOME="$FAKE_HOME" \
+  rust-script "$SPILL_RS" --filter --label home-empty-xdg > "$WORK/out.txt" 2> "$WORK/err.txt"
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "empty XDG_CACHE_HOME falls through to HOME cache" test "$(dirname "$SPILL_PATH")" = "$FAKE_HOME/.cache/dsh-spill"
+
+echo "== 13. --spill-dir supports ~ and ~/ expansion =="
+# shellcheck disable=SC2088  # literal ~ is intentionally passed to spill.rs for expansion
+seq 1 200 | sed 's/^195$/TILDE-FLAG-MARKER/' | \
+  env -u DSH_SPILL_DIR -u XDG_CACHE_HOME HOME="$FAKE_HOME" \
+  rust-script "$SPILL_RS" --filter --label tilde-flag --spill-dir '~/tilde-flag-spill' > "$WORK/out.txt" 2> "$WORK/err.txt"
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "--spill-dir ~/dir expanded" test "$(dirname "$SPILL_PATH")" = "$FAKE_HOME/tilde-flag-spill"
+check "tilde-flag spill file exists" test -f "$SPILL_PATH"
+seq 1 200 | sed 's/^194$/TILDE-BARE-MARKER/' | \
+  env -u DSH_SPILL_DIR -u XDG_CACHE_HOME HOME="$FAKE_HOME" \
+  rust-script "$SPILL_RS" --filter --label tilde-bare --spill-dir '~' > "$WORK/out.txt" 2> "$WORK/err.txt"
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "--spill-dir ~ expanded to HOME" test "$(dirname "$SPILL_PATH")" = "$FAKE_HOME"
+# shellcheck disable=SC2088  # literal ~ is intentionally passed to spill.rs for expansion
+seq 1 200 | sed 's/^193$/TILDE-EQ-MARKER/' | \
+  env -u DSH_SPILL_DIR -u XDG_CACHE_HOME HOME="$FAKE_HOME" \
+  rust-script "$SPILL_RS" --filter --label tilde-eq --spill-dir='~/tilde-eq-spill' > "$WORK/out.txt" 2> "$WORK/err.txt"
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "--spill-dir=~/dir expanded" test "$(dirname "$SPILL_PATH")" = "$FAKE_HOME/tilde-eq-spill"
+
+echo "== 14. DSH_SPILL_DIR supports ~ expansion =="
+seq 1 200 | sed 's/^192$/ENV-TILDE-MARKER/' | \
+  env -u XDG_CACHE_HOME HOME="$FAKE_HOME" DSH_SPILL_DIR='~/dsh-env-tilde' \
+  rust-script "$SPILL_RS" --filter --label env-tilde > "$WORK/out.txt" 2> "$WORK/err.txt"
+rc=$?
+check "DSH_SPILL_DIR exit 0" test "$rc" -eq 0
+SPILL_PATH="$(spill_path_from "$WORK/err.txt")"
+check "DSH_SPILL_DIR ~/dir expanded" test "$(dirname "$SPILL_PATH")" = "$FAKE_HOME/dsh-env-tilde"
+check "env-tilde spill file exists" test -f "$SPILL_PATH"
+
+echo "== 15. spill write failure is fail-open =="
+NOT_A_DIR="$WORK/not-a-dir"
+printf 'file\n' > "$NOT_A_DIR"
+seq 1 200 | sed 's/^188$/WRITE-FAIL-MARKER/' | \
+  spill --filter --label write-fail --spill-dir "$NOT_A_DIR" > "$WORK/out.txt" 2> "$WORK/err.txt"
+rc=$?
+check "write failure filter exit 0" test "$rc" -eq 0
+total=$(( $(wc -c < "$WORK/out.txt") + $(wc -c < "$WORK/err.txt") ))
+check "write failure returned bytes within 8192 (got $total)" test "$total" -le 8192
+check "write failure footer marks spill-write-failed" grep -q 'spill-write-failed' "$WORK/err.txt"
+check "write failure head line retained" grep -qx '1' "$WORK/out.txt"
+check "write failure tail line retained" grep -qx '200' "$WORK/out.txt"
 
 echo
 echo "passed=$PASS failed=$FAIL"

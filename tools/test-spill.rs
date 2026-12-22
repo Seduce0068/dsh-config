@@ -58,10 +58,57 @@ struct Res {
     stderr: Vec<u8>,
 }
 
-fn run_spill(spill_rs: &Path, spill_dir: &Path, args: &[String], input: Option<&[u8]>) -> Res {
+#[derive(Clone, Copy)]
+enum EnvSetting<'a> {
+    Keep,
+    Remove,
+    Set(&'a Path),
+}
+
+fn apply_env(cmd: &mut Command, name: &str, setting: EnvSetting<'_>) {
+    match setting {
+        EnvSetting::Keep => {}
+        EnvSetting::Remove => {
+            cmd.env_remove(name);
+        }
+        EnvSetting::Set(value) => {
+            cmd.env(name, value);
+        }
+    }
+}
+
+fn preserve_toolchain_env(cmd: &mut Command) {
+    let Some(real_home) = env::var_os("HOME").filter(|v| !v.is_empty()) else {
+        return;
+    };
+    if env::var_os("RUSTUP_HOME").is_none() {
+        let candidate = PathBuf::from(&real_home).join(".rustup");
+        if candidate.is_dir() {
+            cmd.env("RUSTUP_HOME", candidate);
+        }
+    }
+    if env::var_os("CARGO_HOME").is_none() {
+        let candidate = PathBuf::from(&real_home).join(".cargo");
+        if candidate.is_dir() {
+            cmd.env("CARGO_HOME", candidate);
+        }
+    }
+}
+
+fn run_spill_env(
+    spill_rs: &Path,
+    args: &[String],
+    input: Option<&[u8]>,
+    dsh_spill_dir: EnvSetting<'_>,
+    xdg_cache_home: EnvSetting<'_>,
+    home: EnvSetting<'_>,
+) -> Res {
     let mut cmd = Command::new("rust-script");
     cmd.arg(spill_rs).args(args);
-    cmd.env("DSH_SPILL_DIR", spill_dir);
+    preserve_toolchain_env(&mut cmd);
+    apply_env(&mut cmd, "DSH_SPILL_DIR", dsh_spill_dir);
+    apply_env(&mut cmd, "XDG_CACHE_HOME", xdg_cache_home);
+    apply_env(&mut cmd, "HOME", home);
     if input.is_some() {
         cmd.stdin(Stdio::piped());
     } else {
@@ -99,6 +146,21 @@ fn run_spill(spill_rs: &Path, spill_dir: &Path, args: &[String], input: Option<&
             stderr: format!("rust-script wait failed: {e}\n").into_bytes(),
         },
     }
+}
+
+fn run_spill(spill_rs: &Path, spill_dir: &Path, args: &[String], input: Option<&[u8]>) -> Res {
+    run_spill_env(
+        spill_rs,
+        args,
+        input,
+        EnvSetting::Set(spill_dir),
+        EnvSetting::Keep,
+        EnvSetting::Keep,
+    )
+}
+
+fn to_args(args: &[&str]) -> Vec<String> {
+    args.iter().map(|s| s.to_string()).collect()
 }
 
 struct Runner {
@@ -408,6 +470,199 @@ fn main() -> ExitCode {
         None,
     );
     r.check("not-found exit 127", res.code == 127);
+
+    println!("== 11. default spill dir: XDG_CACHE_HOME ==");
+    let xdg_root = work.path.join("xdg-root");
+    let expected_xdg = xdg_root.join("dsh-spill");
+    let xdg_input = input_seq(200, 199, "XDG-MIDDLE-MARKER");
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&["--filter", "--label", "xdg-default"]),
+        Some(&xdg_input),
+        EnvSetting::Remove,
+        EnvSetting::Set(&xdg_root),
+        EnvSetting::Keep,
+    );
+    r.check("XDG default exit 0", res.code == 0);
+    let xdg_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "XDG_CACHE_HOME/dsh-spill used",
+        xdg_path.parent() == Some(expected_xdg.as_path()),
+    );
+    r.check("XDG spill file exists", xdg_path.is_file());
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&["--filter", "--label", "xdg-empty-env"]),
+        Some(&xdg_input),
+        EnvSetting::Set(Path::new("")),
+        EnvSetting::Set(&xdg_root),
+        EnvSetting::Keep,
+    );
+    let empty_env_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "empty DSH_SPILL_DIR falls through to XDG_CACHE_HOME",
+        empty_env_path.parent() == Some(expected_xdg.as_path()),
+    );
+    let precedence_dir = work.path.join("dsh-precedence-spill");
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&["--filter", "--label", "dsh-precedence"]),
+        Some(&xdg_input),
+        EnvSetting::Set(&precedence_dir),
+        EnvSetting::Set(&xdg_root),
+        EnvSetting::Keep,
+    );
+    let precedence_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "DSH_SPILL_DIR takes precedence over XDG_CACHE_HOME",
+        precedence_path.parent() == Some(precedence_dir.as_path()),
+    );
+    r.check("DSH_SPILL_DIR spill file exists", precedence_path.is_file());
+
+    println!("== 12. default spill dir: HOME/.cache/dsh-spill ==");
+    let fake_home = work.path.join("fake-home");
+    let _ = fs::create_dir_all(&fake_home);
+    let expected_home_cache = fake_home.join(".cache").join("dsh-spill");
+    let home_input = input_seq(200, 198, "HOME-MIDDLE-MARKER");
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&["--filter", "--label", "home-default"]),
+        Some(&home_input),
+        EnvSetting::Remove,
+        EnvSetting::Remove,
+        EnvSetting::Set(&fake_home),
+    );
+    r.check("HOME default exit 0", res.code == 0);
+    let home_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "HOME/.cache/dsh-spill used",
+        home_path.parent() == Some(expected_home_cache.as_path()),
+    );
+    r.check("HOME cache spill file exists", home_path.is_file());
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&["--filter", "--label", "home-empty-xdg"]),
+        Some(&home_input),
+        EnvSetting::Remove,
+        EnvSetting::Set(Path::new("")),
+        EnvSetting::Set(&fake_home),
+    );
+    let empty_xdg_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "empty XDG_CACHE_HOME falls through to HOME cache",
+        empty_xdg_path.parent() == Some(expected_home_cache.as_path()),
+    );
+
+    println!("== 13. --spill-dir supports ~ and ~/ expansion ==");
+    let expected_tilde_dir = fake_home.join("tilde-flag-spill");
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&[
+            "--filter",
+            "--label",
+            "tilde-flag",
+            "--spill-dir",
+            "~/tilde-flag-spill",
+        ]),
+        Some(&home_input),
+        EnvSetting::Remove,
+        EnvSetting::Remove,
+        EnvSetting::Set(&fake_home),
+    );
+    let tilde_flag_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "--spill-dir ~/dir expanded",
+        tilde_flag_path.parent() == Some(expected_tilde_dir.as_path()),
+    );
+    r.check("tilde-flag spill file exists", tilde_flag_path.is_file());
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&["--filter", "--label", "tilde-bare", "--spill-dir", "~"]),
+        Some(&home_input),
+        EnvSetting::Remove,
+        EnvSetting::Remove,
+        EnvSetting::Set(&fake_home),
+    );
+    let tilde_bare_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "--spill-dir ~ expanded to HOME",
+        tilde_bare_path.parent() == Some(fake_home.as_path()),
+    );
+    let expected_eq_dir = fake_home.join("tilde-eq-spill");
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&[
+            "--filter",
+            "--label",
+            "tilde-eq",
+            "--spill-dir=~/tilde-eq-spill",
+        ]),
+        Some(&home_input),
+        EnvSetting::Remove,
+        EnvSetting::Remove,
+        EnvSetting::Set(&fake_home),
+    );
+    let tilde_eq_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "--spill-dir=~/dir expanded",
+        tilde_eq_path.parent() == Some(expected_eq_dir.as_path()),
+    );
+
+    println!("== 14. DSH_SPILL_DIR supports ~ expansion ==");
+    let expected_env_tilde = fake_home.join("dsh-env-tilde");
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&["--filter", "--label", "env-tilde"]),
+        Some(&home_input),
+        EnvSetting::Set(Path::new("~/dsh-env-tilde")),
+        EnvSetting::Remove,
+        EnvSetting::Set(&fake_home),
+    );
+    r.check("DSH_SPILL_DIR exit 0", res.code == 0);
+    let env_tilde_path = PathBuf::from(spill_path_from(&res.stderr).unwrap_or_default());
+    r.check(
+        "DSH_SPILL_DIR ~/dir expanded",
+        env_tilde_path.parent() == Some(expected_env_tilde.as_path()),
+    );
+    r.check("env-tilde spill file exists", env_tilde_path.is_file());
+
+    println!("== 15. spill write failure is fail-open ==");
+    let not_a_dir = work.path.join("not-a-dir");
+    let _ = fs::write(&not_a_dir, b"file\n");
+    let not_a_dir_arg = not_a_dir.to_string_lossy().into_owned();
+    let write_fail_args = vec![
+        "--filter",
+        "--label",
+        "write-fail",
+        "--spill-dir",
+        not_a_dir_arg.as_str(),
+    ];
+    let res = run_spill_env(
+        &spill_rs,
+        &to_args(&write_fail_args),
+        Some(&home_input),
+        EnvSetting::Remove,
+        EnvSetting::Remove,
+        EnvSetting::Set(&fake_home),
+    );
+    r.check("write failure filter exit 0", res.code == 0);
+    let total = res.stdout.len() + res.stderr.len();
+    r.check(
+        &format!("write failure returned bytes within 8192 (got {total})"),
+        total <= 8192,
+    );
+    r.check(
+        "write failure footer marks spill-write-failed",
+        contains_sub(&res.stderr, "spill-write-failed"),
+    );
+    r.check(
+        "write failure head line retained",
+        contains_line(&res.stdout, "1"),
+    );
+    r.check(
+        "write failure tail line retained",
+        contains_line(&res.stdout, "200"),
+    );
 
     println!();
     println!("passed={} failed={}", r.pass, r.fail);

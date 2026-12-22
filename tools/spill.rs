@@ -20,7 +20,9 @@
 //!   --max-bytes N        Byte threshold and returned-output cap (default 8192).
 //!   --head-lines N       Excerpt head lines (default 20).
 //!   --tail-lines N       Excerpt tail lines (default 40).
-//!   --spill-dir DIR      Spill directory (default $DSH_SPILL_DIR or /tmp/dsh-spill).
+//!   --spill-dir DIR      Spill directory (default $DSH_SPILL_DIR,
+//!                        $XDG_CACHE_HOME/dsh-spill, $HOME/.cache/dsh-spill,
+//!                        or /tmp/dsh-spill as a last-resort fallback).
 //!   --retention-hours N  Cleanup retention (default 24).
 //!   --filter             Read stdin as the single (stdout) stream; exit 0.
 //!   --cleanup-only       Only run the startup cleanup, then exit 0.
@@ -68,6 +70,41 @@ struct Config {
     cleanup_only: bool,
 }
 
+fn home_dir() -> Option<PathBuf> {
+    env::var_os("HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+}
+
+fn expand_tilde(raw: &str, home: Option<&Path>) -> PathBuf {
+    if raw == "~" {
+        if let Some(home) = home {
+            return home.to_path_buf();
+        }
+    } else if let Some(rest) = raw.strip_prefix("~/") {
+        if let Some(home) = home {
+            return home.join(rest);
+        }
+    }
+    PathBuf::from(raw)
+}
+
+fn default_spill_dir() -> PathBuf {
+    if let Some(value) = env::var_os("DSH_SPILL_DIR").filter(|v| !v.is_empty()) {
+        return match value.to_str() {
+            Some(text) => expand_tilde(text, home_dir().as_deref()),
+            None => PathBuf::from(value),
+        };
+    }
+    if let Some(value) = env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+        return PathBuf::from(value).join("dsh-spill");
+    }
+    if let Some(home) = home_dir() {
+        return home.join(".cache").join("dsh-spill");
+    }
+    PathBuf::from(DEFAULT_SPILL_DIR)
+}
+
 impl Default for Config {
     fn default() -> Self {
         Config {
@@ -76,10 +113,7 @@ impl Default for Config {
             max_bytes: DEFAULT_MAX_BYTES,
             head_lines: DEFAULT_HEAD_LINES,
             tail_lines: DEFAULT_TAIL_LINES,
-            spill_dir: env::var_os("DSH_SPILL_DIR")
-                .filter(|v| !v.is_empty())
-                .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from(DEFAULT_SPILL_DIR)),
+            spill_dir: default_spill_dir(),
             retention_hours: DEFAULT_RETENTION_HOURS,
             filter: false,
             cleanup_only: false,
@@ -98,7 +132,9 @@ options:
   --max-bytes N        byte threshold / returned-output cap (default 8192)
   --head-lines N       excerpt head lines (default 20)
   --tail-lines N       excerpt tail lines (default 40)
-  --spill-dir DIR      spill directory (default $DSH_SPILL_DIR or /tmp/dsh-spill)
+  --spill-dir DIR      spill directory (default $DSH_SPILL_DIR,
+                       $XDG_CACHE_HOME/dsh-spill, $HOME/.cache/dsh-spill,
+                       or /tmp/dsh-spill)
   --retention-hours N  cleanup retention (default 24)
   --filter             filter stdin (single stream) instead of running a command
   --cleanup-only       only delete spill files older than the retention window
@@ -135,7 +171,7 @@ fn parse_args(args: &[String]) -> Result<(Config, Vec<String>), String> {
                     "--max-bytes" => cfg.max_bytes = parse_usize(arg, value)?,
                     "--head-lines" => cfg.head_lines = parse_usize(arg, value)?,
                     "--tail-lines" => cfg.tail_lines = parse_usize(arg, value)?,
-                    "--spill-dir" => cfg.spill_dir = PathBuf::from(value),
+                    "--spill-dir" => cfg.spill_dir = expand_tilde(value, home_dir().as_deref()),
                     "--retention-hours" => {
                         cfg.retention_hours = value
                             .parse::<u64>()
@@ -149,7 +185,7 @@ fn parse_args(args: &[String]) -> Result<(Config, Vec<String>), String> {
                 cfg.label = sanitize_label(&other["--label=".len()..])
             }
             other if other.starts_with("--spill-dir=") => {
-                cfg.spill_dir = PathBuf::from(&other["--spill-dir=".len()..])
+                cfg.spill_dir = expand_tilde(&other["--spill-dir=".len()..], home_dir().as_deref())
             }
             other if other.starts_with("--max-lines=") => {
                 cfg.max_lines = parse_usize("--max-lines", &other["--max-lines=".len()..])?

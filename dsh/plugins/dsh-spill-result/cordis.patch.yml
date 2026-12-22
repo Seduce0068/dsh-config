@@ -3,14 +3,14 @@
       name: '@local/dsh-spill-result'
       config:
         enabled: true
-        spillDir: /tmp/dsh-spill
+        # Empty resolves to $XDG_CACHE_HOME/dsh-spill, or ~/.cache/dsh-spill.
+        spillDir: ''
         # First oversized result pays the rust-script build (cached afterwards).
         # For a prebuilt binary, set spillCommand to its path and spillScript: ''.
         spillCommand: rust-script
-        # Absolute path to tools/spill.rs from the dsh-config checkout (or to a
-        # prebuilt binary when spillCommand is set to it). Left empty here so no
-        # machine-specific path is committed; set it in the profile that enables
-        # this bundle.
+        # Empty + rust-script resolves tools/spill.rs relative to this module
+        # via import.meta.url (works from web/headless profiles). An explicit
+        # path also supports ~ / ~/; keep machine-specific paths out of git.
         spillScript: ''
         maxLines: 120
         maxBytes: 8192

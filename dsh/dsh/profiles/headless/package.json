@@ -1,12 +1,15 @@
 {
   "name": "dsh-profile-headless",
   "private": true,
-  "dependencies": {},
+  "dependencies": {
+    "@local/dsh-spill-result": "link:<home>/document/deepseek-harness/default-workspace/dsh-config/dsh/plugins/dsh-spill-result"
+  },
   "dsh": {
     "profile": {
       "bundles": [
         "@deepseek-ai/dsh-base",
-        "@deepseek-ai/dsh-headless"
+        "@deepseek-ai/dsh-headless",
+        "@local/dsh-spill-result"
       ]
     }
   }
