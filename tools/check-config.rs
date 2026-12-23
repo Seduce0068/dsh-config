@@ -1229,6 +1229,29 @@ fn is_document_marker(line: &str, marker: &str) -> bool {
     }
 }
 
+// {{...}} はテンプレート変数なので、構文検査の前にダミー文字列へ置換する。
+// 行をまたぐ {{ ... }} は実構造を壊さないよう置換しない。
+fn substitute_template_placeholders(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find("{{") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 2..];
+        match after.find("}}") {
+            Some(end) if !after[..end].contains('\n') => {
+                out.push_str("PLACEHOLDER");
+                rest = &after[end + 2..];
+            }
+            _ => {
+                out.push_str("{{");
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 fn validate_yaml(text: &str) -> Result<(), String> {
     let lines: Vec<String> = text
         .split('\n')
@@ -1360,9 +1383,7 @@ fn validate_tree(root: &Path, mode_restored: bool) -> Vec<String> {
         .collect();
     for p in &yaml_files {
         let text = read_lossy(p);
-        if text.contains("{{") {
-            continue;
-        }
+        let text = substitute_template_placeholders(&text);
         if let Err(e) = validate_yaml(&text) {
             bad.push(format!(
                 "YAML {}: {}",
