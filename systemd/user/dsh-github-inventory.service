@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-ExecStart=<home>/document/deepseek-harness/default-workspace/passkey-gateway/scripts/github-inventory.sh
+ExecStart=%h/document/deepseek-harness/default-workspace/passkey-gateway/scripts/github-inventory.sh
 TimeoutStartSec=300
 SuccessExitStatus=0
 StandardOutput=journal

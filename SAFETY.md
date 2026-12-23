@@ -13,7 +13,8 @@
 
 ## マスク
 
-- ホームディレクトリ → `<home>`（復元時の展開先は文脈依存。README「プレースホルダの展開」を参照）
+- ホームディレクトリ → `<home>`（復元時は文脈依存: シェルは `${HOME}`、systemd ユーザーunitは `%h`、
+  systemd システムunitは絶対パス。README「プレースホルダの展開」を参照）
 - 公開IPv4 → `<PUBLIC_IP>`
 - tailnet IPv4（100.x）→ `<TAILNET_IP>`
 - tailnet ドメイン → `<tailnet>`、tailnet ホスト名（旧アカウント由来のホスト名を含む）→ `<host>.<tailnet>`

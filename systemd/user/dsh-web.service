@@ -7,12 +7,12 @@ Wants=network-online.target
 [Service]
 UMask=0077
 Type=simple
-WorkingDirectory=<home>
-Environment=DSH_HOME=<home>/.dsh
-Environment=PATH=<home>/.npm-global/bin:<home>/.cargo/bin:<home>/.local/bin:/usr/local/bin:/usr/bin:/bin
-EnvironmentFile=<home>/.config/opencode/dsh.env
-ExecStartPre=<home>/.local/bin/dsh-samesite-lax.sh
-ExecStart=<home>/.npm-global/bin/dsh web --no-open --port 3080 --trusted-host <private-ip> --trusted-host <host>.<tailnet> --public-url https://<host>.<tailnet>/
+WorkingDirectory=%h
+Environment=DSH_HOME=%h/.dsh
+Environment=PATH=%h/.npm-global/bin:%h/.cargo/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/opencode/dsh.env
+ExecStartPre=%h/.local/bin/dsh-samesite-lax.sh
+ExecStart=%h/.npm-global/bin/dsh web --no-open --port 3080 --trusted-host <private-ip> --trusted-host <host>.<tailnet> --public-url https://<host>.<tailnet>/
 Restart=on-failure
 RestartSec=5
 

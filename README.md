@@ -65,15 +65,21 @@ bash tools/install.sh --apply --dsh-version alpha
 メール等は Betterleaks が検出しないため、目視確認も併用する。
 
 `<home>` の置換先は文脈で異なる。一律 `${HOME}` に置換すると
-Python や npm では展開されず復元が失敗する。
+Python・npm・systemd では展開されず復元が失敗する。
 
 | 文脈 | 置換先 |
 | --- | --- |
-| シェル / systemd unit | `${HOME}`（`%h` でも可） |
+| シェル | `${HOME}` |
+| systemd ユーザーunit（`systemd/user/*`） | `%h`（`${HOME}` は不可） |
+| systemd システムunit（`systemd/system/*`） | 絶対パス（`%h` は `/root` を指すため不可） |
 | Zed / VSCode の JSON | `${env:HOME}` |
 | Python（`restore-layout.py` 等） | `os.path.expanduser("~")` または絶対パス |
 | npm `package.json` の `link:` / `file:` | 実環境の絶対パス |
 
+- systemd は `${HOME}` を展開しない。ユーザーunitは `%h`（実行ユーザーのホーム）を使う。
+  `EnvironmentFile=` などのパスもシェル変数は展開されない（`systemd.exec(5)`）。
+- システムunitの `%h` は `User=` に関係なく system manager のホーム（通常 `/root`）を指す
+  （`systemd.unit(5)`）。`systemd/system/*` は絶対パスへ置換する。
 - 置換対象は systemd unit、プロファイル `package.json`、シェルラッパー、Zed 設定・タスク、
   `restore-layout.py`、ゲートスクリプトのパス定数などである。
 - `<host>.<tailnet>` / `<private-ip>` / `<PUBLIC_IP>` / `<account>` / `<email>` 等は
