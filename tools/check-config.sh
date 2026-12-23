@@ -69,8 +69,8 @@ try:
                   if not (skip_dirs & set(p.parts))]
     for p in yaml_files:
         t = p.read_text(errors='ignore')
-        if '{{' in t:  # テンプレートは対象外
-            continue
+        # {{...}} はテンプレート変数なのでダミーに置換して構文検査する
+        t = re.sub(r'\{\{.*?\}\}', 'PLACEHOLDER', t)
         try:
             yaml.load(t, Loader=L)
         except Exception as e:
