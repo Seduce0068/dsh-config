@@ -90,7 +90,7 @@ pats.append(("private-ipv4", re.compile(
     r"(?<![0-9A-Za-z.])10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9])"
     r"|(?<![0-9A-Za-z.])192\.168\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9])"
     r"|(?<![0-9A-Za-z.])172\.(?:1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}(?![0-9])")))
-pats.append(("tailnet-host", re.compile(r"[A-Za-z0-9.-]+\.ts\.net")))
+pats.append(("tailnet-host", re.compile(r"[A-Za-z0-9.-]\.ts\.net")))
 if denylist and denylist.is_file():
     for line in denylist.read_text(errors="ignore").splitlines():
         entry = line.split("#", 1)[0].strip()
@@ -98,7 +98,7 @@ if denylist and denylist.is_file():
             pats.append(("denylist", re.compile(re.escape(entry))))
 hits = []
 for path in sorted(root.rglob("*")):
-    if not path.is_file() or path.stat().st_size >= 512 * 1024:
+    if not path.is_file():
         continue
     text = path.read_text(errors="ignore")
     for label, rx in pats:

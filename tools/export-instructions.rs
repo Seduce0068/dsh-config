@@ -411,13 +411,6 @@ fn secret_scan(repo: &Path, home: &Path) -> Result<(), String> {
     files.sort();
     let mut hits: Vec<String> = Vec::new();
     for path in files {
-        let meta = match fs::metadata(&path) {
-            Ok(m) => m,
-            Err(_) => continue,
-        };
-        if meta.len() >= 512 * 1024 {
-            continue;
-        }
         let text = String::from_utf8_lossy(&fs::read(&path).unwrap_or_default()).into_owned();
         for label in scan_secret_patterns(&text, user, &denylist) {
             hits.push(format!("{}:{label}", path.display()));
