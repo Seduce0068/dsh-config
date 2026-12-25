@@ -1,5 +1,6 @@
 [Unit]
 Description=Daily health report for DSH passkey gate
+OnFailure=dsh-notify@%N.service
 
 [Service]
 UMask=0077

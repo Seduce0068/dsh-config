@@ -1,6 +1,7 @@
 [Unit]
 Description=DSH offsite backup to external disk (sdb2)
 Documentation=file://%h/document/deepseek-harness/default-workspace/passkey-gateway/docs/backup-restore.md
+OnFailure=dsh-notify@%N.service
 
 [Service]
 UMask=0077
