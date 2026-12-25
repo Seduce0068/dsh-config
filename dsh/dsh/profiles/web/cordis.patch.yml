@@ -141,10 +141,12 @@
   config:
     enabled: true
     allowedModels:
+      - provider: opendesign-go
+        model: deepseek-v4.1-flash-eco-1214
+      - provider: opendesign-go
+        model: deepseek-v4.1-flash-1214
       - provider: opencode-go
         model: deepseek-v4.1-flash
-      - provider: opencode-go-responses
-        model: subq-savant-1.4-free
       - provider: opencode-go-responses
         model: iceman-contributor-free
 - id: subagent
