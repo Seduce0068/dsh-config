@@ -184,7 +184,7 @@ fn sanitize_content(content: &str, home_str: &str) -> String {
     };
     s = redact_kv_prefix(&s, "?token=", "?token=<REDACTED>");
     s = redact_kv_prefix(&s, "Bearer ", "Bearer <REDACTED>");
-    for prefix in ["github_pat_", "ghp_", "npm_", "sk-"] {
+    for prefix in ["github_pat_", "ghp_", "gho_", "npm_", "sk-", "AIza"] {
         s = redact_secret_tokens(&s, prefix);
     }
     s
@@ -201,8 +201,10 @@ fn detect_forbidden(content: &str, home_str: &str) -> Option<&'static str> {
     for (prefix, min_len, label) in [
         ("github_pat_", 20usize, "github_pat token"),
         ("ghp_", 20, "ghp token"),
+        ("gho_", 20, "gho token"),
         ("npm_", 20, "npm token"),
         ("sk-", 20, "sk- token"),
+        ("AIza", 20, "Google API key"),
         ("AKIA", 16, "AWS access key"),
     ] {
         let mut rest = content;
@@ -741,6 +743,26 @@ mod tests {
             detect_forbidden("path=/home/alice/.dsh", "/home/alice"),
             Some("unmasked HOME path")
         );
+    }
+
+    #[test]
+    fn redacts_google_api_key_and_gho_tokens() {
+        let gkey = concat!("apiKey=", "AIza", "0123456789abcdefghij0123456789abcde");
+        let gho = concat!("token=", "gho_", "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
+        let combined = format!("{gkey}\n{gho}");
+
+        let out = sanitize_content(&combined, "/home/alice");
+        assert_eq!(out, "apiKey=<REDACTED>\ntoken=<REDACTED>");
+        assert_eq!(detect_forbidden(&out, "/home/alice"), None);
+        assert_eq!(detect_forbidden(gkey, "/home/alice"), Some("Google API key"));
+        assert_eq!(detect_forbidden(gho, "/home/alice"), Some("gho token"));
+
+        let short_or_embedded = "xAIza0123456789abcdefghij0123456789 my_gho_0123456789abcdefghij AIza12345";
+        assert_eq!(
+            sanitize_content(short_or_embedded, "/home/alice"),
+            short_or_embedded
+        );
+        assert_eq!(detect_forbidden(short_or_embedded, "/home/alice"), None);
     }
 
     #[test]
