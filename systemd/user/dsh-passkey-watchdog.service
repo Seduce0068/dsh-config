@@ -1,5 +1,6 @@
 [Unit]
 Description=DSH passkey gate health watchdog
+OnFailure=dsh-notify@%N.service
 
 [Service]
 UMask=0077
