@@ -5,6 +5,7 @@ OnFailure=dsh-notify@%N.service
 [Service]
 UMask=0077
 Type=oneshot
-ExecStart=%h/document/deepseek-harness/default-workspace/passkey-gateway/scripts/health-report.sh
+EnvironmentFile=-%h/.config/dsh-config/systemd.env
+ExecStart=%h/.local/bin/dsh-health-report
 TimeoutStartSec=180
 Nice=10

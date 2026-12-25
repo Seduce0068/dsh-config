@@ -8,7 +8,10 @@ Wants=network-online.target
 Type=oneshot
 Environment=DSH_PROFILES=web,headless,agentrouter,acp,webtest
 Environment=DSH_CONFIG_BASE_BRANCH=master
-ExecStart=%h/.cargo/bin/rust-script %h/ドキュメント/作業用/dsh-config/scripts/dsh-config-sync.rs
+Environment=DSH_CONFIG_REPO=%h/work/repos/dsh-config
+Environment=PATH=%h/.cargo/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=-%h/.config/dsh-config/systemd.env
+ExecStart=%h/.local/bin/dsh-config-sync
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7

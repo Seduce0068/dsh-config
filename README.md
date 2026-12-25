@@ -91,6 +91,56 @@ Python・npm・systemd では展開されず復元が失敗する。
   実値は表示しない。
 - 元のプレースホルダ一覧は [SAFETY.md](SAFETY.md) を参照する。
 
+## systemd ユーザー unit の配置ルール（インストール手順）
+
+`systemd/user/*.service` には個人環境パスや日本語ディレクトリ名をハードコードせず、
+カスタムスクリプトの実行エントリポイントを `%h/.local/bin/` へ統一している。
+リポジトリ配置先の既定は `%h/work/repos/dsh-config` および `%h/work/repos/passkey-gateway` とし、
+環境ごとの差分は `EnvironmentFile=-%h/.config/dsh-config/systemd.env`（任意ファイル・未作成でも可）で上書きする。
+
+| ユーザー unit | `~/.local/bin/` 配置名 | 元スクリプト | 配置方法 |
+| --- | --- | --- | --- |
+| `dsh-config-sync.service` | `dsh-config-sync` | `scripts/dsh-config-sync.rs` | symlink または実行ラッパー（`rust-script` が `%h/.cargo/bin` にあること） |
+| `dsh-backup-offsite.service` | `dsh-backup-offsite` | `passkey-gateway/scripts/backup-offsite.sh` | symlink または実行ラッパー |
+| `dsh-github-inventory.service` | `dsh-github-inventory` | `passkey-gateway/scripts/github-inventory.sh` | symlink または実行ラッパー |
+| `dsh-health-report.service` | `dsh-health-report` | `passkey-gateway/scripts/health-report.sh` | symlink または実行ラッパー |
+| `dsh-passkey-stack.service` | `dsh-passkey-stack` | `passkey-gateway/scripts/start-gate-stack.sh` | **実行ラッパー必須**（下記注意参照） |
+| `dsh-passkey-watchdog.service` | `dsh-passkey-watchdog` | `passkey-gateway/scripts/watchdog.sh` | symlink または実行ラッパー |
+| `repo-hygiene-audit.service` | `repo-hygiene-audit` | `scripts/repo-hygiene-audit` | symlink または実行ファイル |
+| `dsh-web*.service` | `dsh-samesite-lax.sh`, `dsh-lan-forward*.sh` | `local-bin/*` | symlink またはコピー |
+
+- **注意（`dsh-passkey-stack`）**: `passkey-gateway/scripts/start-gate-stack.sh` は
+  `dirname "${BASH_SOURCE[0]}"` で親ディレクトリを解決するため、`~/.local/bin/dsh-passkey-stack` へ
+  直接 symlink を張ると `~/.local` を参照してしまう。以下のように `exec` ラッパーを配置する。
+
+```bash
+mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user" "$HOME/.config/dsh-config"
+
+# 1) ~/.local/bin/ へエントリポイントを配置（例: 標準配置 ~/work/repos/ の場合）
+ln -sfn "$HOME/work/repos/dsh-config/scripts/dsh-config-sync.rs" "$HOME/.local/bin/dsh-config-sync"
+ln -sfn "$HOME/work/repos/passkey-gateway/scripts/backup-offsite.sh" "$HOME/.local/bin/dsh-backup-offsite"
+ln -sfn "$HOME/work/repos/passkey-gateway/scripts/github-inventory.sh" "$HOME/.local/bin/dsh-github-inventory"
+ln -sfn "$HOME/work/repos/passkey-gateway/scripts/health-report.sh" "$HOME/.local/bin/dsh-health-report"
+ln -sfn "$HOME/work/repos/passkey-gateway/scripts/watchdog.sh" "$HOME/.local/bin/dsh-passkey-watchdog"
+
+cat <<'EOF' > "$HOME/.local/bin/dsh-passkey-stack"
+#!/usr/bin/env bash
+exec "${DSH_PASSKEY_GATEWAY_DIR:-$HOME/work/repos/passkey-gateway}/scripts/start-gate-stack.sh" "$@"
+EOF
+chmod 700 "$HOME/.local/bin/dsh-passkey-stack"
+
+# 2) 別パスに clone している場合は systemd.env で上書き（任意）
+cat <<'EOF' > "$HOME/.config/dsh-config/systemd.env"
+DSH_CONFIG_REPO=/path/to/dsh-config
+DSH_PASSKEY_GATEWAY_DIR=/path/to/passkey-gateway
+EOF
+chmod 600 "$HOME/.config/dsh-config/systemd.env"
+
+# 3) unit を配置してリロード（プレースホルダ展開後のファイルを使用）
+# cp <展開先>/systemd/user/*.{service,timer} "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+```
+
 ## ローカル依存の扱い
 
 web / headless / agentrouter プロファイルには `link:` / `file:` のローカル依存が含まれる。
