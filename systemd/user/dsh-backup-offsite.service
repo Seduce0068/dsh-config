@@ -1,12 +1,13 @@
 [Unit]
 Description=DSH offsite backup to external disk (sdb2)
-Documentation=file://%h/document/deepseek-harness/default-workspace/passkey-gateway/docs/backup-restore.md
+Documentation=file://%h/work/repos/passkey-gateway/docs/backup-restore.md
 OnFailure=dsh-notify@%N.service
 
 [Service]
 UMask=0077
 Type=oneshot
-ExecStart=%h/document/deepseek-harness/default-workspace/passkey-gateway/scripts/backup-offsite.sh
+EnvironmentFile=-%h/.config/dsh-config/systemd.env
+ExecStart=%h/.local/bin/dsh-backup-offsite
 TimeoutStartSec=900
 Nice=10
 IOSchedulingClass=idle
