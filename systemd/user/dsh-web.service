@@ -15,6 +15,10 @@ ExecStartPre=%h/.local/bin/dsh-samesite-lax.sh
 ExecStart=%h/.npm-global/bin/dsh web --no-open --port 3080 --trusted-host <private-ip> --trusted-host <host>.<tailnet> --public-url https://<host>.<tailnet>/
 Restart=on-failure
 RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+RestrictRealtime=yes
+LockPersonality=yes
 
 [Install]
 WantedBy=default.target
