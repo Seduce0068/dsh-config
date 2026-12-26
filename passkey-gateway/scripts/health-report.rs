@@ -1,6 +1,6 @@
 //! 日常点検レポート。読み取りのみ。結果を docs/health.log に追記する。
 //!
-//! 既定の root は `$HOME/document/deepseek-harness/default-workspace/passkey-gateway`。
+//! 既定の root は `$HOME/work/repos/passkey-gateway`。
 //! `--root` または `PASSKEY_GATEWAY_ROOT` で上書きできる。`--dry-run` は点検だけを
 //! 実行し、ログのローテーション・追記を行わない。
 
@@ -18,7 +18,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const USAGE: &str = "Usage: health-report.rs [options]
 
 Options:
-  --root DIR             passkey-gateway のルート（既定: $HOME/document/deepseek-harness/default-workspace/passkey-gateway）
+  --root DIR             passkey-gateway のルート（既定: $HOME/work/repos/passkey-gateway）
   --host HOST            入口ホスト名（既定: 環境変数 PASSKEY_GATEWAY_HOST、未設定は <host>.<tailnet>）
   --cert PATH            TLS 証明書パス（既定: $HOME/.dsh/certs/cert.pem）
   --timeshift-mnt DIR    Timeshift マウント先（既定: /mnt/timeshift）
@@ -132,7 +132,7 @@ fn resolve_root(cli_root: Option<PathBuf>) -> Result<PathBuf, String> {
     match env::var_os("HOME").filter(|v| !v.is_empty()) {
         Some(home) => {
             Ok(PathBuf::from(home)
-                .join("document/deepseek-harness/default-workspace/passkey-gateway"))
+                .join("work/repos/passkey-gateway"))
         }
         None => Err("HOME is not set; specify --root".to_string()),
     }

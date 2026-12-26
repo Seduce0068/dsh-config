@@ -374,7 +374,7 @@ fn main() -> ExitCode {
         .unwrap_or_else(|| home.join(".dsh"));
     let repo_dir = env_non_empty("DSH_CONFIG_REPO")
         .map(PathBuf::from)
-        .unwrap_or_else(|| home.join("ドキュメント/作業用/dsh-config"));
+        .unwrap_or_else(|| home.join("work/repos/dsh-config"));
     let profiles_raw = env_non_empty("DSH_PROFILES")
         .unwrap_or_else(|| DEFAULT_PROFILES.to_string());
     let profiles: Vec<String> = profiles_raw

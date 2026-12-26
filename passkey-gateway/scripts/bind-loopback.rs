@@ -1,6 +1,6 @@
 //! 内部 Caddy の待受をループバック限定にし、失敗時は自動で戻す。
 //!
-//! 既定の root は `$HOME/document/deepseek-harness/default-workspace/passkey-gateway`。
+//! 既定の root は `$HOME/work/repos/passkey-gateway`。
 //! `--root` または `PASSKEY_GATEWAY_ROOT` で上書きできる。`--dry-run` はファイル・
 //! コンテナ・ログを一切変更せず計画だけを表示する。
 
@@ -18,7 +18,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const USAGE: &str = "Usage: bind-loopback.rs [options]
 
 Options:
-  --root DIR    passkey-gateway のルート（既定: $HOME/document/deepseek-harness/default-workspace/passkey-gateway）
+  --root DIR    passkey-gateway のルート（既定: $HOME/work/repos/passkey-gateway）
   --dry-run     ファイル・docker・ログを変更せず計画のみ表示
   -h, --help    このヘルプ
 
@@ -73,7 +73,7 @@ fn resolve_root(cli_root: Option<PathBuf>) -> Result<PathBuf, String> {
     match env::var_os("HOME").filter(|v| !v.is_empty()) {
         Some(home) => {
             Ok(PathBuf::from(home)
-                .join("document/deepseek-harness/default-workspace/passkey-gateway"))
+                .join("work/repos/passkey-gateway"))
         }
         None => Err("HOME is not set; specify --root".to_string()),
     }

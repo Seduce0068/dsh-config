@@ -1,7 +1,7 @@
 //! ゲート一式を完全停止し、systemd unit で復旧できるか検証する。
 //! 失敗時は compose で直接フォールバック起動する。
 //!
-//! 既定の root は `$HOME/document/deepseek-harness/default-workspace/passkey-gateway`。
+//! 既定の root は `$HOME/work/repos/passkey-gateway`。
 //! `--root` または `PASSKEY_GATEWAY_ROOT` で上書きできる。`--dry-run` はコマンドを
 //! 実行せず計画だけを表示する。
 
@@ -19,7 +19,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const USAGE: &str = "Usage: cold-start-test.rs [options]
 
 Options:
-  --root DIR    passkey-gateway のルート（既定: $HOME/document/deepseek-harness/default-workspace/passkey-gateway）
+  --root DIR    passkey-gateway のルート（既定: $HOME/work/repos/passkey-gateway）
   --host HOST   入口ホスト名（既定: 環境変数 PASSKEY_GATEWAY_HOST、未設定は <host>.<tailnet>）
   --dry-run     停止・起動・ログ出力を行わず計画のみ表示
   -h, --help    このヘルプ
@@ -90,7 +90,7 @@ fn resolve_root(cli_root: Option<PathBuf>) -> Result<PathBuf, String> {
     match env::var_os("HOME").filter(|v| !v.is_empty()) {
         Some(home) => {
             Ok(PathBuf::from(home)
-                .join("document/deepseek-harness/default-workspace/passkey-gateway"))
+                .join("work/repos/passkey-gateway"))
         }
         None => Err("HOME is not set; specify --root".to_string()),
     }

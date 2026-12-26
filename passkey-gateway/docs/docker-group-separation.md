@@ -25,7 +25,7 @@
 ## 実行コマンド（root必要）
 
 ```bash
-sudo bash <home>/document/deepseek-harness/default-workspace/passkey-gateway/scripts/migrate-to-system-service.sh --remove-docker-group
+sudo bash <home>/work/repos/passkey-gateway/scripts/migrate-to-system-service.sh --remove-docker-group
 ```
 
 - 実行中にゲートが**数秒停止**します（自動復旧・失敗時ロールバックあり）。
