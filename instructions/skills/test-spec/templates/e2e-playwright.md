@@ -41,7 +41,7 @@
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": ["@playwright/mcp@latest", "--headless", "--isolated"],
+      "args": ["@playwright/mcp@0.0.86", "--headless", "--isolated"],
       "env": {
         "PLAYWRIGHT_MCP_BASE_URL": "{{BASE_URL}}"
       }

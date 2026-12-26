@@ -1,7 +1,7 @@
 ---
 name: review-flow
 description: >-
-  レビュープロセス全体を管理する。PR作成→自動チェック→クロスレビュー→承認→マージのパイプラインを定義し、ゲート条件とエスカレーションを制御する。敵対的レビュー設定を含む。
+  レビュープロセス全体を管理する。PR作成→自動チェック→クロスレビュー→承認→マージのパイプラインを定義し、ゲート条件とエスカレーションを制御する。敵対的レビュー設定を含む。Use when レビュー工程の設計やマージゲートの変更を依頼されたとき。
 ---
 
 # review-flow
@@ -21,7 +21,7 @@ description: >-
 | テスト | `npm test` / `pytest` / `cargo test` | **Auto-Reject** | リスク階層閾値 (`references/test/profiles/*.yaml` の `risk_tiers`)、flaky 0 |
 | ビルド | `npm run build` / `cargo build --release` | **Auto-Reject** | artifact 生成必須 |
 | 依存脆弱性 | `npm audit` / `cargo audit` / `pip-audit` | **Auto-Reject(High+)** | CVE High/Critical 0 |
-| 秘密検出 | `gitleaks` / `trufflehog` | **Auto-Reject** | 真陽性 0 件 |
+| 秘密検出 | `betterleaks` / `trufflehog` | **Auto-Reject** | 真陽性 0 件 |
 | 循環依存 | `madge --circular` / `cargo depgraph` | **Auto-Reject** | 循環 0 件 |
 | 秘密情報ハードコード | `grep -rE "(api[_-]?key|secret|token|password)\s*="` | **Auto-Reject** | マッチ 0 件 |
 
@@ -31,14 +31,18 @@ description: >-
 - **Critical/High あり → Auto-Reject（差し戻し）**
 - **Medium 以上 → 条件付き承認**（修正コミット必須、再ゲート通過までブロック）
 - **Low のみ → 承認**
-- 期限: **24時間**（延長不可。超過 = Auto-Reject）
+- 期限: 非同期エージェントでは適用しない（自動キャンセル時のみ）。
 - **敵対的ルール**: 同一指摘が 2 回以上繰り返される → Auto-Reject（学習不足とみなす）
 
-### Stage 3: 承認・マージ（敵対的最終ゲート）
+### Stage 3: 承認・マージ（リスク階層）
 
-- 必須承認者: **コードオーナー全員 + セキュリティオーナー**（Critical案件時）
-- **単独承認不可**（最低 2 名以上の LGTM 必須）
-- マージ戦略: Squash + 線形履歴 + 署名コミット必須
+- 個人リポジトリ（単独運用）: Stage 1 + Stage 2 通過で**自己承認**しマージ可。
+  結果を `review-report.md` と最終回答に記録する。
+- High/Critical（セキュリティ・認証・決済・データ破壊・外部公開）: **ユーザーの明示承認を必須**。
+- チーム/共有リポジトリ: コードオーナー全員 +（Critical時）セキュリティオーナーの承認
+  （最低 2 名の LGTM）を維持する。
+- 署名コミットは設定済みの場合のみ。未設定時は通常コミットとし、その旨を報告する。
+- マージ戦略: Squash + 線形履歴
 - マージ前最終ゲート: Stage 1 再実行（リグレッション防止）
 - マージ後: タグ付け、CHANGELOG 更新、デプロイメントトリガー
 
@@ -208,7 +212,7 @@ opencode run "/review-flow gate-check 123 --json" > gate-result.json
 | Stage 2 で Critical/High 指摘 | **即座に Reject** | 設計/セキュリティ欠陥 |
 | Stage 2 期限超過（24h） | **Auto-Reject** | レビュー遅延=品質リスク |
 | 同一指摘 2 回目 | **Auto-Reject** | 改善ループ不全 |
-| 単独承認 | **Reject** | 相互確認不足 |
+| 単独承認（チームリポジトリのみ） | **Reject** | 相互確認不足 |
 | Stage 3 再ゲート失敗 | **Reject** | リグレッション混入 |
 
 ### バイアス排除ルール
@@ -335,7 +339,7 @@ FROM reviews GROUP BY author;
 ## 権限
 
 - `read`, `glob`, `grep` 全許可
-- `shell`: CIツール実行パターンのみ許可（`npm run *`, `cargo *`, `pytest`, `gitleaks`, `trufflehog`, `madge`, `gh`, `glab` 等）
+- `shell`: CIツール実行パターンのみ許可（`npm run *`, `cargo *`, `pytest`, `betterleaks`, `trufflehog`, `madge`, `gh`, `glab` 等）
 - `write`: レポート・メトリクスDB出力先のみ
 - `subagent`: `cross-review` 実行のため許可
 - `webfetch`: CI/CD API 呼出しのため許可（GitHub/GitLab API）

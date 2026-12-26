@@ -18,7 +18,7 @@ title: OpenCode環境レポートの使い方
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_NET_OFFLINE=true
-script="$HOME/.config/opencode/skills/opencode-environment-report/scripts/report.rs"
+script="$HOME/.agents/skills/opencode-environment-report/scripts/report.rs"
 rust-script "$script" --project "$PWD"
 ```
 
@@ -61,7 +61,7 @@ OpenCodeに次のように依頼する。
 ```bash
 export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_NET_OFFLINE=true
-script="$HOME/.config/opencode/skills/opencode-environment-report/scripts/report.rs"
+script="$HOME/.agents/skills/opencode-environment-report/scripts/report.rs"
 rust-script --test "$script"
 rustfmt --check "$script"
 ```
