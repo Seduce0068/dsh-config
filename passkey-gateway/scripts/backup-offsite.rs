@@ -5,7 +5,7 @@
 //! - Pocket ID DB は sqlite3 CLI のオンラインバックアップで無停止スナップショット
 //! - 書き込み後に純 Rust の SHA-256 で `SHA256SUMS` を作成し、root-helper へ公開を委譲
 //!
-//! 既定の root は `$HOME/document/deepseek-harness/default-workspace/passkey-gateway`。
+//! 既定の root は `$HOME/work/repos/passkey-gateway`。
 //! `--dry-run` はディスク・ヘルパー・ファイルを変更せず計画だけを表示する。
 
 #![forbid(unsafe_code)]
@@ -23,7 +23,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const USAGE: &str = "Usage: backup-offsite.rs [options]
 
 Options:
-  --root DIR           passkey-gateway のルート（既定: $HOME/document/deepseek-harness/default-workspace/passkey-gateway）
+  --root DIR           passkey-gateway のルート（既定: $HOME/work/repos/passkey-gateway）
   --disk-device PATH   対象ディスクのデバイスパス（既定: /dev/disk/by-uuid/<disk-uuid>）
   --mnt DIR            アンマウント対象のマウント先（既定: /mnt/timeshift）
   --dry-run            バックアップを実行せず計画のみ表示
@@ -200,7 +200,7 @@ fn resolve_root(cli_root: Option<PathBuf>) -> Result<PathBuf, String> {
     match env::var_os("HOME").filter(|v| !v.is_empty()) {
         Some(home) => {
             Ok(PathBuf::from(home)
-                .join("document/deepseek-harness/default-workspace/passkey-gateway"))
+                .join("work/repos/passkey-gateway"))
         }
         None => Err("HOME is not set; specify --root".to_string()),
     }

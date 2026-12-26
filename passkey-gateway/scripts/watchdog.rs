@@ -1,6 +1,6 @@
 //! ゲートの死活監視。異常時のみ systemd unit で復旧する。正常時は何もしない。
 //!
-//! 既定の root は `$HOME/document/deepseek-harness/default-workspace/passkey-gateway`。
+//! 既定の root は `$HOME/work/repos/passkey-gateway`。
 //! `--dry-run` はサービス操作・ログ書き込みを行わず判定と計画だけを表示する。
 
 #![forbid(unsafe_code)]
@@ -18,7 +18,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const USAGE: &str = "Usage: watchdog.rs [options]
 
 Options:
-  --root DIR     passkey-gateway のルート（既定: $HOME/document/deepseek-harness/default-workspace/passkey-gateway）
+  --root DIR     passkey-gateway のルート（既定: $HOME/work/repos/passkey-gateway）
   --host HOST    公開ホスト名（既定: 環境変数 PASSKEY_GATEWAY_HOST、未設定は <host>.<tailnet>）
   --log PATH     ログファイル（既定: $root/docs/watchdog.log）
   --dry-run      サービス操作・ログ書き込みを行わず判定と計画のみ表示
@@ -109,7 +109,7 @@ fn resolve_root(cli_root: Option<PathBuf>) -> Result<PathBuf, String> {
     }
     match env::var_os("HOME").filter(|v| !v.is_empty()) {
         Some(home) => Ok(PathBuf::from(home)
-            .join("document/deepseek-harness/default-workspace/passkey-gateway")),
+            .join("work/repos/passkey-gateway")),
         None => Err("HOME is not set; specify --root".to_string()),
     }
 }

@@ -1,6 +1,6 @@
 //! 全ローカル Git リポジトリの .gitignore / 秘匿ファイル / 大ファイル監査（読み取り専用）。
 //!
-//! 既定の root は `$HOME/document/deepseek-harness/default-workspace/passkey-gateway`。
+//! 既定の root は `$HOME/work/repos/passkey-gateway`。
 //! 出力は原著と同じく `docs/gitignore-audit-2026-11-09.md`。
 //! `--dry-run` はレポートファイルを書かず結果だけを表示する。
 
@@ -19,13 +19,14 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const USAGE: &str = "Usage: gitignore-audit.rs [options]
 
 Options:
-  --root DIR     passkey-gateway のルート（既定: $HOME/document/deepseek-harness/default-workspace/passkey-gateway）
+  --root DIR     passkey-gateway のルート（既定: $HOME/work/repos/passkey-gateway）
   --out PATH     出力レポート（既定: $root/docs/gitignore-audit-2026-11-09.md）
   --dry-run      レポートを書かず結果のみ表示
   -h, --help     このヘルプ
 
 環境変数:
   PASSKEY_GATEWAY_ROOT  --root の代替
+  REPO_SCAN_ROOTS       ローカル Git リポジトリ走査先（コロン区切りで既定を上書き）
 ";
 
 const DEFAULT_OUT_SUFFIX: &str = "docs/gitignore-audit-2026-11-09.md";
@@ -82,8 +83,7 @@ fn resolve_root(cli_root: Option<PathBuf>) -> Result<PathBuf, String> {
         return Ok(PathBuf::from(value));
     }
     match env::var_os("HOME").filter(|v| !v.is_empty()) {
-        Some(home) => Ok(PathBuf::from(home)
-            .join("document/deepseek-harness/default-workspace/passkey-gateway")),
+        Some(home) => Ok(PathBuf::from(home).join("work/repos/passkey-gateway")),
         None => Err("HOME is not set; specify --root".to_string()),
     }
 }
@@ -178,18 +178,19 @@ fn git_capture(path: &Path, args: &[&str], timeout: Duration) -> String {
 }
 
 fn discover_repos(home: &Path) -> Vec<PathBuf> {
-    let bases = vec![
-        home.to_path_buf(),
-        home.join("ドキュメント/作業用"),
-        home.join("ドキュメント/作業用/rustscript"),
-        home.join("ドキュメント/作業用/userscript"),
-        home.join("ドキュメント/作業用/jarvis"),
-        home.join("ドキュメント/作業用/opencode_opencoderust/opencoderust"),
-        home.join(".config"),
-        home.join(".openclaw"),
-        home.join(".codex"),
-        home.join("repos/Seduce0068"),
-    ];
+    let bases: Vec<PathBuf> =
+        if let Some(raw) = env::var_os("REPO_SCAN_ROOTS").filter(|v| !v.is_empty()) {
+            env::split_paths(&raw).collect()
+        } else {
+            vec![
+                home.to_path_buf(),
+                home.join("work/repos"),
+                home.join(".config"),
+                home.join(".openclaw"),
+                home.join(".codex"),
+                home.join("repos/Seduce0068"),
+            ]
+        };
     let mut candidates: Vec<PathBuf> = Vec::new();
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
     for base in bases {

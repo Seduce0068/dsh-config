@@ -1,7 +1,7 @@
 //! ゲート一式をシステムサービスへ移行し、docker グループ依存を外す。
 //!
 //! 実際の適用は root で実行する（`--dry-run` は非 root でも計画のみ表示できる）。
-//! 既定の root は `$HOME/document/deepseek-harness/default-workspace/passkey-gateway`。
+//! 既定の root は `$HOME/work/repos/passkey-gateway`。
 
 #![forbid(unsafe_code)]
 #![deny(warnings)]
@@ -17,7 +17,7 @@ const USAGE: &str = "Usage: migrate-to-system-service.rs [options]
 
 Options:
   --remove-docker-group  最後に testuser を docker グループから外す
-  --root DIR             passkey-gateway のルート（既定: $HOME/document/deepseek-harness/default-workspace/passkey-gateway）
+  --root DIR             passkey-gateway のルート（既定: $HOME/work/repos/passkey-gateway）
   --host HOST            入口ホスト名（既定: 環境変数 PASSKEY_GATEWAY_HOST、未設定は <host>.<tailnet>）
   --dry-run              変更を行わず計画のみ表示（非 root でも可）
   -h, --help             このヘルプ
@@ -97,7 +97,7 @@ fn resolve_root(cli_root: Option<PathBuf>) -> Result<PathBuf, String> {
     match env::var_os("HOME").filter(|v| !v.is_empty()) {
         Some(home) => {
             Ok(PathBuf::from(home)
-                .join("document/deepseek-harness/default-workspace/passkey-gateway"))
+                .join("work/repos/passkey-gateway"))
         }
         None => Err("HOME is not set; specify --root".to_string()),
     }

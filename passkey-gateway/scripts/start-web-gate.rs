@@ -1,6 +1,6 @@
 //! web ゲート（oauth2-proxy-web + caddy）を起動し、ログを docs/start-web-gate.log に追記する。
 //!
-//! 既定の root は `$HOME/document/deepseek-harness/default-workspace/passkey-gateway`。
+//! 既定の root は `$HOME/work/repos/passkey-gateway`。
 //! `--dry-run` は docker/curl を実行せずログも書かず計画だけを表示する。
 
 #![forbid(unsafe_code)]
@@ -17,7 +17,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const USAGE: &str = "Usage: start-web-gate.rs [options]
 
 Options:
-  --root DIR     passkey-gateway のルート（既定: $HOME/document/deepseek-harness/default-workspace/passkey-gateway）
+  --root DIR     passkey-gateway のルート（既定: $HOME/work/repos/passkey-gateway）
   --host HOST    web 入口の Host ヘッダ（既定: 環境変数 PASSKEY_GATEWAY_HOST、未設定は <host>.<tailnet>）
   --dry-run      docker/curl を実行せずログも書かず計画のみ表示
   -h, --help     このヘルプ
@@ -84,7 +84,7 @@ fn resolve_root(cli_root: Option<PathBuf>) -> Result<PathBuf, String> {
     }
     match env::var_os("HOME").filter(|v| !v.is_empty()) {
         Some(home) => Ok(PathBuf::from(home)
-            .join("document/deepseek-harness/default-workspace/passkey-gateway")),
+            .join("work/repos/passkey-gateway")),
         None => Err("HOME is not set; specify --root".to_string()),
     }
 }
