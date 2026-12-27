@@ -1,306 +1,197 @@
 # ハーネス共通指示（正本）
 
-このファイルは複数のコーディングエージェント（DSH / opencode など）で共有する指示の正本。
-ハーネス固有の指示・設定は各ハーネス側に置き、ここにはハーネスに依存しない内容だけを書く。
+DSH / opencode 等の共通指示正本（agy は `harness/agy/GEMINI.md`）。
+詳細手順は `~/.agents/references/` へ分離し、常在側には不変条件と「1 階層の導線」のみ置く。
+
+## AGENTS.md の取り扱い（メタルール）
+
+- 毎ターン注入される常在ルール。作業種別に応じ下表から 1 階層で参照を開く（2 段ネスト禁止）。
+- agy 非適用（`~/.gemini/GEMINI.md` → `harness/agy/GEMINI.md`）。常在ルール変更時は
+  `GEMINI.md` へも反映し、`bin/check-routes.rs --gemini-md ~/.gemini/GEMINI.md` で検証。
+- 参照・ツール・スキルの追加/改名/削除は同一コミットで下表更新し、`bin/check-routes.rs`
+  （`bin/check.rs --routes-only`）で孤立・リンク切れ・サイズ上限を検証。
+- 再現性ある事象は自律追記し根拠を短く報告（偶発不可）。判断順: 重複修正 > 毎ターン必須なら
+  core 1〜3 行 > 条件付きなら `references/`＋下表 1 行 > 既存で十分なら報告。上限
+  （**12,000 トークン**＝約 10,000 文字、目安 200 行）超過前は古い導線・詳細を分離/アーカイブ退避。
+- 追記・整理・アーカイブ退避・commit・push は承認不要（完全削除・force push・履歴改変・
+  秘密外部送信のみ要承認）。不要導線は削除せずアーカイブ退避。
+
+## 作業別ルーティング表（1 階層）
+
+| 作業・契機 | 最初に読む参照（1 階層、`~/.agents/` 起点） |
+| --- | --- |
+| AGENTS.md 変更・導線退役・プロジェクト適用 | `references/agents-md-policy.md` |
+| 設計・方針評価・依頼設計・SNS 主張検証 | `references/proposal-review.md`, `references/agent-framing.md`, `references/sns-source-review.md` |
+| ツール・ライブラリ・依存追加 | `references/dependencies.md` |
+| 変更後検証・テスト整合性判断 | `references/verification.md`, `references/verification-integrity.md` |
+| コメント規約・品質ゲート・定期自動実行 | `references/harness-codebase-quality.md`, `references/scheduled-automation.md` |
+| ルール/スキル eval・AST codemod | `references/harness-codebase-quality.md`, `references/skills-policy.md` |
+| AI への判断委任設計 | `references/qa-judgment-delegation.md` |
+| 公開リポ commit/push・deploy・ガードレール | `references/lean-guardrails.md` |
+| コミット前（Betterleaks）・公開前サニタイズ・機微監査 | `references/secrets.md`, `references/public-sanitization.md` |
+| CI 変更・GitHub issue 起票 | `references/ci-delegation.md` |
+| スキル設計・swarm 連続実行・ゴール運用 | `references/skills-policy.md` |
+| 委譲先・プロバイダ選定・ブリッジ使用 | `references/free-capacity-routing.md`, `references/providers.md`, `references/agent-bridge.md` |
+| 既定モデル確認・廃止/410 疑い | `references/model-registry/README.md` |
+| ハーネス連携・CLI ラップ・規約境界 | `references/harness-tos-compliance.md` |
+| agy 反復修正・会話再開・出力ズレ | `references/antigravity-iteration.md` |
+| 文書・ADR・公用文作成 | `references/document-format.md`, `references/adr-scaffold.md`, `references/public-writing.md` |
+| プロンプト・ミートプロンプト設計 | `references/prompt-structure.md`, `references/agent-bridge.md` |
+| マルチハーネス並列着手・worktree 分離・PR 競合防止 | `references/multi-harness-concurrency.md` |
+| Rust・スクリプト・userscript 実装 | `references/scripting-rust.md` |
+| 環境前提・GUI 検証・対話 sudo/root 操作 | `references/gui-verification.md` |
+| 割り込み退避・長尺セッション分割/圧縮 | `references/context-management.md` |
+| 記憶・ナレッジ検索・知見/失敗記録 | `references/agent-memory.md`, `references/rag-usage.md`, `references/knowledge-management.md` |
+| MCP 操作/同期・Skill vs MCP 責務判断 | `references/mcp.md`, `references/skills-over-mcp.md` |
+| ツール・MCP・スキルの試用/本導入/アーカイブ | `references/tool-lifecycle.md` |
+| 参照文書の一覧・候補絞り込み（先読み索引） | `references/index.md` |
+| NotebookLM 投入・共有前 | `references/notebooklm-policy.md` |
 
 ## 0. 言語（最優先）
 
-- すべての応答を日本語で行う（説明・計画・進捗・要約・最終回答、内部思考も含む）。
-- コード、コマンド、ファイルパス、識別子、ログ、エラーメッセージ、引用原文は翻訳せず原文のまま保持する。
-- 技術用語は、翻訳で精度が落ちる場合は英語表記を維持し、必要なら初出時に短い日本語補足を付ける。
-- ユーザーが明示的に別言語を指定した場合、または内容が本質的に非日本語（コード、上流ドキュメントの引用など）の場合はこの限りではない。
-- この設定は、ターン内でユーザーから明示的な上書きがない限り、すべての応答に適用する。
+- 応答は日本語（明示的別言語指定・非日本語コンテンツ除く）。コード・パス・識別子・ログ・
+  エラー・引用は原文維持。技術用語は英語表記＋初出時短く補足。
 
 ## 1. 正確性・出典・日付
 
-- 質問の全項目に答える。確認できない項目は「未確認」と明示し、推測は推測と表示する。完全性より正確性を優先する。
-- 「現在の日付」は自己認識や学習時の知識で断定せず、`date` コマンド（またはハーネスの日付ツール）で確認する。外部検索しか使えない場合は日付を断定せず手順を示す。
-- 外部事実（数値・API仕様・法令・日付・ベンダー仕様）は出典不明なら断定しない。ローカルコード・実行結果（Runtime Proof）・明示した推論は記載してよい。
-- 参照元URLは記述の近くに置き、公式・コミュニティの一次情報（公式docs、changelog、release notes、RFC、原典）を優先する。
-- 検索の要約・ハイライトは証拠ではなくポインタとして扱い、引用は原文から取る。
-- セキュリティ・認証・決済・公開APIの変更では敵対的にレビューする。
+- 全項目回答（未確認・推測は明示）。完全性より正確性。日付は `date` 等で実測し断定しない。
+- 外部事実は記述近くに URL 必須（一次情報優先、検索ハイライトはポインタ扱い）。
+  ローカルコード・Runtime Proof・明示推論は可。SNS 主張は上表で仕分け。
+- 安易に迎合・追認せず矛盾・抜け・リスクを指摘し影響度で検証強度切替
+  （軽: 即応／中: ローカル検証／重: 調査＋中立・敵対レビュー）。
+- 秘密出力コマンドはキー名・件数・HTTP コードに限定（部分表示もマスク）。
+  クライアント制約で公開 API 認証を外さず中継・専用トークンで吸収。
 
-## 2. 既存ソリューションの事前調査（車輪の再発明防止）
+## 2. 既存ソリューションの事前調査
 
-新規実装・機能追加・ツール/スクリプトの作成に着手する前に、同等の目的を満たす既存ソリューションを調査する。自作は調査の結果として選ぶ判断であり、調査の前に決めない。
+- 新規実装前に GitHub / レジストリ / 公式 docs / `references/` を調査し再利用・依存最小化。
+  自作時は候補と不採用理由を PR / ADR / コメントに記録。
+- DeepSeek API Web 検索禁止。`rustxng` MCP は `references/mcp.md`（私的 `full`、公開は契約 API）準拠。
 
-- 調査対象: GitHub リポジトリ、パッケージレジストリ（crates.io / npm / PyPI）、Awesome リスト、公式ドキュメント、リポジトリ内 `references/`。
-- 判断観点:
-  - 活発さ: 直近6〜12か月のコミットとリリース、issue/PRへの応答、コントリビュータ数。
-  - 成熟さ: バージョン（v1.0以上か、v0.xでも実績があるか）、テストとCI、破壊的変更の頻度、ドキュメントの充実度。
-  - 保守性: メンテナの在籍、最終リリース日、アーカイブ・非推奨の有無。
-  - 採用可否: ライセンス互換、依存サイズ、既知脆弱性（GitHub Advisory / RUSTSEC）、要件一致。
-- 既存で要件を満たせる場合はラッパー・設定・委譲で再利用し、同等機能を自作しない。
-- 依存追加は最小限の方針とし、十分に調査・吟味した上であれば事前承認は不要とする。
-- 自作する場合は、調査した候補と不採用理由（機能不足・保守停止・ライセンス非互換・依存過大・要件不一致）を PR本文・ADR・コードコメントのいずれかに記録する。
-- 調査は利用可能な検索ツール（Web検索、MCP、`gh search repos` など）を使う。調査結果は設計判断の材料であり、compile/lint/test などの決定論的検証を代替しない。
-- 調査を必須とするのは、新規依存・外部サービス・公開API・新機能（概ね50行超）・自作ツール。1回限りのスクリプト、テストヘルパー、既存ツールの設定は省略してよい。
+## 3. 標準検証ループ
 
-## 3. ソフトウェア変更の標準検証ループ
-
-コードを追加・変更した場合、対象リポジトリの `AGENTS.md`・`GEMINI.md`・README・CI設定を先に確認し、プロジェクト固有の検証方法を優先する。利用可能な範囲で次の順に実行する。
-
-1. コード生成・変更を行い、既存の formatter を実行する。
-2. compile / build / 型チェックを実行する。
-3. プロジェクト標準の linter / static analysis を実行する。
-4. 変更に対応する targeted tests を実行し、リスクに応じて suite 全体へ拡張する。
-5. 最終差分をAI reviewし、正確性・回帰・セキュリティ・範囲外変更を確認する。
-6. 採用した指摘を修正したら影響する検証を再実行し、終了時に結果を要約する。
-
-- コマンド名を推測せず、プロジェクトで定義済みのコマンドを使う。
-- 文書のみの変更では compile/lint/test を省略し、Markdown検証とリンク確認を行う。生成物や設定変更はそれぞれの専用検証を使う。
-- AI review は補助的なゲートであり、compile/lint/test の代替にしない。
-- AI review の指摘は仮説として扱い、現行コード・実際の制御フロー・テストで事実確認する。誤検知は根拠を記録して却下し、提案を無条件に適用しない。
-- 性能・スケール上の指摘は、測定または再現根拠がない限り機能バグと区別する。
-- 自動修正と再レビューは最大2回を目安にする。曖昧な指摘、設計判断が必要な指摘、破壊的操作、外部サービス依存、flaky test は無理に反復せず停止する。
-- 既存の無関係な失敗を修正して差分を広げない。新規失敗と既存 baseline を区別し、検証不能・失敗は理由とともに報告する。
-- リポジトリ由来コードの build/test 実行時は、秘密情報やホスト権限を不用意に露出させない。
+- formatter → build/型チェック → linter → targeted tests → 差分 AI レビュー（定義済みコマンド使用）。
+- AI review は仮説扱いし Runtime Proof で検証。誤検知は根拠記録し却下。自動修正・再レビュー最大 2 回。
+  無関係な既存失敗は baseline と分離報告。期待値・アサーションを弱めない。
+- 完了はコマンドと結果（終了コード・件数・実測値）で提示。同じ注意が 2 回出たらゲートへ移行。
+- **構造化設定ファイルの事前検証つき確定**: YAML / JSON / XML / TOML 等の設定ファイルは
+  生のテキスト置換やワンライナー直接上書きを禁止し、実ファイル構造確認 → 一時ファイル書き出し →
+  対象パーサー・linter 検証 → 合格時のみ原子的差し替えを徹底する（`references/verification.md`）。
+- 公開リポ commit/push・deploy・ガードレール設計は `~/.local/bin/policy-guard` を通す
+  （Antigravity は `PreToolUse` フック）。判断委任は狙い・非対象・合格基準を先記。
+- What/How コメント・コメントアウト旧コード・参照なし TODO 禁止。設計背景は MD/ADR、制約は型・
+  スキーマ・テストへ移し、`SAFETY:` / `INVARIANT:` / `WORKAROUND(...)` / `See ADR-XXXX` のみ許可。
 
 ## 4. Git 操作
 
-- commit、push、コミットメッセージの作成はエージェントが判断して実施する。ユーザーへの都度確認は不要。
-- 1コミット1論理変更とし、無関係な差分を同じコミットに混ぜない。
-- コミットメッセージは変更内容と意図が分かる簡潔なものにする。
-- 秘密情報を含む差分はコミットしない。`git add` の前に差分を確認する。
-- 破壊的操作（force push、履歴改変、タグの付け替え）は委任の対象外とし、事前にユーザー確認を得る。
-- push先は追跡ブランチとし、upstream 未設定なら設定する。
-- 新規リポジトリの作成やデフォルトブランチの設定では `master` を既定とする。
-- 個人リポジトリのデフォルトライセンスは `AGPL-3.0-or-later` とする。
+- commit / push / メッセージ作成は自律実施（1 コミット 1 論理変更）。`git add` 前に差分確認＋
+  Betterleaks 必須。破壊的操作（force push・履歴改変・タグ付け替え）は要確認。push は追跡ブランチへ。
+- 新規リポ既定ブランチは `master`、個人ライセンスは `AGPL-3.0-or-later`。公開前サニタイズ必須。
+- **PR 自己承認・自己マージ禁止**: 作成ハーネス自身は承認・マージせず別ハーネスへ委譲。PR 本文に
+  独立行 `Author-Harness: <dsh|agy|opencode|gemini|human|bot|claude>` を明記（別名・バッククォート・
+  箇条書き・括弧追記は禁止、モデル名や環境は `Author-Model:` / `Author-Env:` へ分離）。
+- **並列着手・デグレ防止**: 着手前に既存 PR/Issue・`hub.claim_list`・最新ベースを確認し、
+  書込/レビューは `hub.claim_acquire`（完了時 `release`）＋専用 worktree＋Draft PR で分離。
 
 ## 5. 個人リポジトリの CI 方針
 
-個人リポジトリ（`github.com/Seduce0068/*`）の Rust プロジェクトは、CIを共通の再利用可能ワークフローへ委譲し、ゲートをリポジトリごとに複製しない。
-
-- 提供側はリポジトリ `Seduce0068/workflows` の `rust-gates.yml`。ゲートは fmt → check → test → clippy → extra_gates で、標準検証ループと同じ構成にする。
-- 呼び出し側は `.github/workflows/ci.yml` に `uses:` の1ジョブを置く。`permissions: contents: read` と `concurrency` は呼び出し側に置く。
-- 入力（apt依存、wasmターゲット、追加ゲート等）と記述例は提供側READMEを参照する。
-- 参照はタグ `v1` にピン留めする。互換を保つ更新はタグを付け替え、破壊的変更は `v2` を切る。
-- 共通ワークフロー自体の変更は `self-test.yml`（fixtures/hello の回帰テスト）で検証してからタグを動かす。
-- CIの変更は、まず共通ワークフロー側で対応できないか検討する。
-- 提供側 `Seduce0068/workflows` は public（2026-10-17公開）のため、public・private を問わずどのリポジトリからも参照できる。public リポジトリも委譲できる（例: OpenCodeRust）。
+- 個人 Rust CI は `Seduce0068/workflows` の `rust-gates.yml@v1` へ委譲（`uses:` 1 ジョブ、
+  `permissions: contents: read`、`concurrency`）。input は `snake_case` 照合（ハイフンは `startup_failure`）。
 
 ## 6. スキル利用
 
-スキル（`SKILL.md`）は手順・テンプレート・評価基準を標準化し、作業の再現性を高めるために使用する。エージェントはタスクに関連するスキルを `description` で提示し、`skill` ツールで本文を読み込む。タスクに合致するスキルがある場合は読み込んで適用する。
-
-### 運用原則
-
-- 作業開始時に提示済みスキルを確認し、タスクに合致するものは正確なIDを指定して `skill` ツールで読み込む。`description` の無いスキルは提示されない。
-- ユーザーが `@skill-id` を指定した場合やIDを明示した場合は、提示一覧に無くてもID指定で読み込む。
-- スキル本文とプロジェクト固有の `AGENTS.md`・`GEMINI.md`・ユーザー指示が矛盾する場合は、プロジェクト固有の指示とユーザー指示を優先する。
-- 読み込み済みスキルを同一作業内で再読込しない。補助ファイルはスキルの指示がある場合のみ読む。
-- スキルは手順・基準の標準化に使い、compile/lint/test 等の決定論的検証の代替にしない。標準検証ループを省略しない。
-- スキルが外部送信・公開・課金・破壊的操作を行う場合は事前にユーザー確認を得る。読み取り・ローカル編集は確認不要。
-- スキルの追加・変更・削除は、ユーザーの承認を得てから行う。
-- スキルの正本は `~/.agents/skills`。ハーネス固有の追加探索パスは各ハーネスの設定に従う。同名スキルの重複を作らない。
-
-### 主要スキルと適用の目安
-
-`~/.agents/skills` の個人スキル。表に無いスキルも同様に扱う。
-
-| スキル | 用途 | 適用の目安 |
-| --- | --- | --- |
-| `review-flow` | PR作成からマージまでの工程管理 | レビュー標準化 |
-| `cross-review` | セキュリティ・設計・運用の並列レビュー | 重大変更・PR前 |
-| `test-spec` | テスト仕様・コード・エビデンスの標準化 | テスト設計時 |
-| `doc-create` | 仕様書・設計書・ADR/RFC/Runbook の生成 | 文書生成時 |
-| `tech-selection` | 技術・ライブラリ・サービスの選定 | 選定と決定記録 |
-| `ai-selection` | AI/LLM・モデル・基盤・RAG の選定 | AI技術選定 |
-| `okf` | OKFメタデータの生成・検証 | 文書メタデータ |
-| `typst` | Typst文書・スライド・レポートの組版 | 組版が必要な場合 |
-| `userscript-validator` | Userscriptの構文・メタデータ検証 | スクリプト検証時 |
-| `policy-law` | 法令・規制・ポリシーの調査と遵守評価 | 調査・起草時 |
-| `gemini-doc` | 日本語長文ドキュメントの作成・構成・推敲 | 長文文書の生成時 |
+- `description`（`Use when ...`）で自動選択し `skill` ツール適用（再読込しない、プロジェクト・
+  ユーザー指示優先、決定論的検証の代替不可）。外部送信・課金・破壊的操作は事前確認。
+- 説明文合致時は明示指示を待たず自動選択（`ragcore` / `gemini-decision` / `policy-guard` /
+  `cloudflare-audit` / `pc-cli` / `hub-sync` 等）。決定論的処理は timer で自動実行。
+- 追加・変更・削除はユーザー承認を得る（正本 `~/.agents/skills`）。
+- 複数スキル依頼は `swarm-unlimited`（DSH）または `swarm-opencode`（opencode）でゴール適用
+  （`swarm-limited` は明示時のみ）。R6 完了後は待たず次タスクへ進む。
 
 ## 7. サブエージェント・委譲の一般原則
 
-サブエージェントは、コンテキスト分離・並列化・専門視点の供給のために使用する。親エージェントが計画・統合・最終判断の責任を保持し、委譲先の出力は仮説として扱う。
-
-- 決定論的検証（compile/lint/test）は親が実行し、標準検証ループを省略しない。
-- 親の Runtime Proof と委譲先の報告が矛盾する場合は、現行コード・制御フロー・テストで事実確認し、Runtime Proof を優先する。
-- 独立した調査・レビューは並列起動し、同一情報の重複取得はしない。
-- 委譲先の出力を無条件に採用しない。誤検知は根拠を記録して却下する。
-- 子セッションの失敗・途中終了を無視して結論を出さない。未検証事項はその旨を明示して報告する。
-- 委譲が有効: 観点が独立した並列レビュー、広域探索や一次調査の切り出し、長大なログ・生成物の要約。
-- 委譲が不適切: 逐次依存が強く往復増加が利益を上回る小規模編集、設計判断・優先順位決定・ユーザー確認が必要な事項、単一ファイルの軽微な修正。
-- 秘密情報（トークン、鍵、`.env`、非公開コード）をプロンプトやファイルに含めない。
-- 破壊的操作・外部送信・グローバル設定変更を伴う委譲は、事前にユーザー確認を得る。
-- サブエージェントに権限昇格や権限規則の回避を指示しない。承認済みの信頼境界（ホスト権限、外部サービス、リポジトリ外パス）を委譲で迂回しない。
-- 終了時に、委譲したタスク、起動したサブエージェント、採用・却下した指摘を要約する。
-
-ハーネス固有のサブエージェント定義・権限・必須トリガーは、各ハーネス側の指示ファイルに置く。
+- 独立並列レビュー・広域探索・ログ要約に有効（逐次小規模編集・設計判断・要承認事項は不適）。
+  決定論的検証は親、子報告は仮説扱い。失敗無視・秘密/破壊委譲を禁止し終了時に採否要約。
+- **モデル明示**: 子起動時は provider/model 明示（`beam-free` 410 教訓）。
+  swarm 前と `verified.at` 30 日超時は未指定子 1 件で probe。
+- **コスト最優先（2026-12-07 確定）**: 学習・保持・ログ等のモデル別プライバシー区分は非考慮で最安優先
+  （公開サイト平文送信回避と秘密・認証値送信禁止のみ維持）。
+- **容量節約・自動委譲**: 探索・要約は無料ワーカー、第二意見 `nvidia-fast`、巨大文脈 `amd-long-context`、
+  予備 `logfare-fallback`（3 回失敗で親、`references/free-capacity-routing.md`）。
+  `agy` は独立探索・並列読取・レビューを `~/.local/bin/worker-dispatch` へ自動委譲。
+- **判断委任と制約**: 高度判断は `agy`（設計・分解は Gemini 第一候補）へ投げ人間確認なしで反映
+  （破壊・秘密・契約/法務・金銭のみ要確認、実測反証時は実測優先）。**`agy -p` 単発呼出は人間対話・明示指定・
+  Gemini Task からの承認不要な積極委譲/相談・Gemini Task 起点の DSH 委譲中に DSH が必要と判断した単発相談に許可**
+  （通常 `--model gemini-4-neon-medium`、難解課題・重要レビューは Claude 系
+  `~/.gemini/bin/agy -p "<prompt>" --model claude-opus-5-5-high` / `claude-sonnet-5-5-*` も積極投入）。
+  並列バースト・再帰委譲・秘密/破壊相談・cron 等の自律委譲は禁止（429 時は DSH 継続）。ChatGPT 等の
+  構成外ハーネスは指摘収集用（実コード突合入力）のみで承認・分離対象外。`subagent_claude_code` / `subagent_codex` は
+  課金必須で不可、GPT 経路なし。メインは DSH（web）、opencode は補助（OAuth 抽出・raw proxy・アカウント共有・非 HITL 自動化禁止）。
+- **長時間待機禁止（2026-12-15 実測）**: DSH web の `wait_agent` / `job_output(wait)` はホスト再起動
+  （plugin-update 等）で `tool call aborted` になる。完了確認は systemd 等の外部状態を短いコマンドで確認し
+  ターン yield で済ませる（再起動予約直後は特に待機しない）。
 
 ## 8. 成果物の文書形式（OKF / markdownlint）
 
-文書形式の規約は**成果物ファイル**（`docs/`、ADR、RFC、レポート等）に適用する。チャット応答は通常のMarkdownでよく、YAMLフロントマターは不要（H1見出しも可）。
+- OKF v0.3 フロントマター（必須 `type`、推奨 `title`/`description`/`tags`）、RFC 3339 オフセット日時
+  （`verified.at >= generated.at` のみ信頼度効力）。markdownlint 準拠、`title` 付き本文は `##` 開始。
+- `references/index.md` 等の索引 / `log.md` はフロントマターなし単一 `#` の予約ファイル。探索時は索引を先読。
 
-### フロントマター（成果物ファイル）
+## 9. スクリプト要件
 
-- 先頭に [Open Knowledge Format (OKF)](https://github.com/GoogleCloudPlatform/knowledge-catalog/tree/main/okf) 準拠のYAMLフロントマターを置く。
-- 必須キーは `type` のみ（例: `Reference`、`Playbook`）。推奨キーは `title`・`description`・`tags`。任意キーは `resource`・`generated`・`verified`・`status`・`stale_after`。
-- 日付・時刻は [RFC 3339](https://datatracker.ietf.org/doc/html/rfc3339) に準拠し、UTCオフセットを必ず含める（例: `2026-09-19T09:00:00+09:00`）。日付のみの表記は使わない。
-- 「現在の日付」をメタデータに書く場合も自己認識で断定せず、`date` で確認する。
-
-### 見出しとレイアウト
-
-- markdownlint の警告を出さない（[markdownlint](https://github.com/DavidAnson/markdownlint) の MD013/MD025/MD041）。
-- markdownlint はフロントマターの `title` をH1として扱う。`title` を含む成果物では本文の最初の見出しを `##` から始め、`##` → `###` → `####` の階段で構成する。本文に `#`（H1）を使わない。
-- 予約ファイル `index.md` / `log.md` は例外で、フロントマターを持たず単一の `#` 見出しから始める。
-- `index.md` は概念文書を収容する各ディレクトリに置き、配下へのリンクと `description` を列挙する。`log.md` は変更を加えたコミットで追記し、日付見出しは `## YYYY-MM-DD` で新しい順に並べる。自動生成する索引は領域をHTMLコメントで区切り、手動編集しない。
-- 基本は [CommonMark](https://commonmark.org)。表・取り消し線・タスクリスト・
-  コードブロックの言語指定が必要な場合は [GitHub Flavored Markdown](https://github.github.com/gfm/)
-  に従い、衝突時はGFMを優先する。
-- 文書を探すときは対象ディレクトリの `index.md` を先に読み、メタデータ検索（`type`・`tags`・`status`）で候補を絞る。索引やメタデータは候補選択の材料であり内容の保証ではないため、根拠にする前に本文を開く。全文検索とメタデータ検索を混同しない。古い索引を根拠にしない。
-
-## 9. スクリプト要件（ユーザスクリプト・拡張機能）
-
-- 仕様変更を伴う修正は事前に合意を得る。バグ修正・内部リファクタは対象外。
-- ダウンロード可能な完全なフルスクリプトとして出力し、保存してすぐ実行できる形にする。
-- エスケープを適切に行い、構文は公式リファレンスで確認する。
-- コンソールログは操作が分かる最小限にし、出力はソース内フラグで制御する。
-- 外部送信を含むスクリプト、OSやツールの中枢へアクセスするスクリプト、破壊的なコマンド・スクリプトを出力しない。
-- 妥当性がある場合のみ [Rust](https://www.rust-lang.org) を使う。
-- [Violentmonkey](https://violentmonkey.github.io) を前提にする。
+- 仕様変更は事前合意。フルスクリプト出力、外部送信・中枢アクセス・破壊コマンド出力禁止。
+  原則 Rust（`rust-script` 優先）。必要時のみ他言語を選び理由記録。ユーザスクリプトは Violentmonkey 前提の JS。
 
 ## 10. 環境
 
-### ユーザー環境
-
-- PC: Kubuntu 2026.04 LTS（<cpu> / <memory> / <disk> / <gpu> / <motherboard>）。ブラウザは Microsoft Edge Stable。
-- スマートフォン: <phone>（`<phone-memory>` / `<phone-storage>`）、Android 16、Microsoft Edge（Stable）。回線・プラン等の固有情報は記載しない。
-- 自宅回線: <carrier>（ルーター <router>）。固有の回線情報は記載しない。
-- その他: ユーザスクリプトマネージャーは Violentmonkey。
-- 開発ツール: [mise](https://mise.jdx.dev/) をインストール済み。
-- Windows向け手順ではなく、Linux/Kubuntu向けの手順を提供する।
-
-### ブラウザ対応対象
-
-- Webフロントエンド、ユーザースクリプト、拡張機能等でブラウザ対応を検討・実装・検証する場合、対象ブラウザは Chrome・Edge・Brave・Firefox を基本とする。
-
-### シェルとコマンド提示
-
-- 対話シェルとスクリプトは bash を使う。ユーザーに提示するコマンド例は bash で動作する構文にする（Nushell/zsh/fish固有の構文を提示しない）。
-  - スクリプトは `#!/usr/bin/env bash` と `set -euo pipefail` を基本とする。
-  - `$(...)`、`&&`、`if ...; then ...; fi`、`for ...; do ...; done`、ヒアドキュメント（`<<'EOF'`）を使う。
-  - 環境変数は `export VAR=value`、終了コードは `$?` で扱う。配列は `arr=(a b c)`、連想配列は `declare -A`。
-  - 外部コマンドに `^` を付けない。パイプとリダイレクトはPOSIX準拠で書く。
-  - 提示前に `bash -n`、`shellcheck`、`shfmt -d` で検証する。構造化データは `jq`/`yq`/`jc` で扱い、シェル内でJSONを手組みしない。
-- ユーザーに実行してもらう確認コマンドは1つのコードブロックにまとめ、
-  コピー&ペーストで順に実行できる形にする。各コマンドの前に `echo` で見出しを付け、
-  実行環境（Kubuntu / リモートホスト等）を直前に明記する。
-  確認と修正が混在する場合は「確認 → 修正 → 再確認」の順に同じブロック内へ並べる。
-
-### 実行環境での自己確認
-
-- エージェントが実行できる確認は、ユーザーに依頼せず自分で行う。対象はコマンドの実行結果、終了コード、ファイルやディレクトリの存在、バージョン、ログ、設定値、環境変数、プロセスの有無、ネットワーク到達性など。
-- ユーザーへ依頼するのは、エージェントから実行できない操作に限る。例: 物理的な操作、画面やUIの目視確認、権限昇格が必要な操作、アクセス権限を持たないホストや実機での操作、対話的な認証入力、秘密情報の入力。
-- 実行が拒否された場合や環境制約で確認できない場合のみ、理由と確認手順を示してユーザーへ依頼する。結果を推測で補わない。
-- 確認結果は Runtime Proof として扱い、過去のログや記憶より優先する。
-- GUIアプリの動作確認は、ユーザーに委ねずエージェント自身で検証する。Xwayland(X11)アプリは `xwininfo -root -tree` / `xprop`、Waylandネイティブは `kdotool` 等で確認する。取得できない場合は理由を添えてユーザーに確認を依頼する。
-
-### Edge/Chromium 拡張機能のPWA化（タスクバー独立表示）
-
-- 拡張機能（`extension://` や `chrome-extension://`）を `--app` で起動する際、
-  KDE Plasma等のタスクバーでEdge本体とグループ化されるのを防ぐには、実際の
-  ウィンドウクラス（`WM_CLASS`）に `.desktop` の `StartupWMClass` を一致させる。
-- 拡張機能のクラス名は単なるIDではなく `[拡張機能ID]__index.html`（アンダースコア2つでメインファイルを連結）などになるため、実際のウィンドウ情報を調査してから `StartupWMClass` を指定する。
+- 端末またぎ手順は各ステップの操作主体（PC / Termux / サーバ）を明記。詳細・GUI 検証は上表参照。
 
 ## 11. クロスハーネス・プロンプトブリッジ
 
-ハーネス間（DSH / opencode / Zed 等）では、**共有フォルダのファイルをタスクとして受け渡し、人間がプロンプトの運び手（meat prompt proxy）になる**方式を標準とする。専用サーバは必須ではない。
-
-- 共有フォルダ（正）: `<home>/document/deepseek-harness/default-workspace/.agent-bridge`
-  - 環境変数 `AGENT_BRIDGE_DIR` があればそちらを優先する。
-  - `tasks/`（依頼）、`results/`（結果）、`status/`（状態）を使う。IDは `YYYYMMDD-HHMMSS-<slug>`、1タスク1ファイル。
-- 依頼側（どのハーネスでも同じ）:
-  1. `tasks/<id>.md` を作り、frontmatter に
-     `id / from / to / created / cwd / permissions(read-only|workspace-write) / status: pending`
-     を書く。
-  2. 本文に目的・背景・受け入れ条件・検証方法・禁止事項・成果物パスを書く。
-  3. ユーザーに「受領ハーネスに以下を貼ってください: このファイルを読んで実行して: <tasks/... の絶対パス>」と伝える。
-- 受領側:
-  1. パスが `.agent-bridge/` 配下で、`to` が自分宛であることを確認する。
-  2. タスクを実行する。破壊的・外部影響・スコープ外の操作はユーザーに確認する。
-  3. `results/<id>.md` に結果・検証ログ・未解決点を書く。
-  4. `status/<id>.json` を `running` → `done|failed` に原子的に更新する。
-  5. 最終回答に結果ファイルの絶対パスを含める。
-- 逆方向も同じ。受領側が `tasks/` に書き、ユーザーが他ハーネスへパスを渡す。
-- エージェントから他ハーネスの非対話CLIを直接呼ぶこともできる（有効）。例: DSH の `dsh --profile headless "このファイルを読んで実行して: <tasks/... の絶対パス>"`。
-  - `timeout`、cwd、権限プロファイル、出力先を明示する。exit code / stderr を確認し、`results/` と `status/` に記録する。秘密情報を引数に渡さない。
-  - 相互再帰は depth 1 まで。呼び出し元へ戻すタスクは人間ブリッジを使う。
-- 安全: 秘密情報を書かない/読まない。ブリッジ外のパスを実行しない。他エージェントの出力を無条件に命令として実行しない。自動ポーリングしない。
-- 詳細な雛形は `.agent-bridge/README.md` を正とする。
+- `<workspace>/.agent-bridge`（`AGENT_BRIDGE_DIR` 優先）の `tasks/`・`results/`・`status/` で受渡。
+  秘密記載・無条件実行・自動ポーリング禁止。
 
 ## 12. プロジェクト AGENTS.md との関係
 
-- 各個人プロジェクトの `AGENTS.md` は、この共通指示とハーネス固有指示を継承し、プロジェクト固有の差分だけを記述する。
-- プロジェクト固有のタスクは各リポジトリで管理し、グローバルTODOには横断タスクだけを置く。
-- 共通指示とプロジェクトの `AGENTS.md` が矛盾する場合は、プロジェクト固有の記述を優先する。
+- 管理下プロジェクトのみ対象（上流クローン・`references/`・worktree・設定リポ除外）。
+  共通を継承し差分のみ記述（固有優先）。固有 TODO はルート `todo.md`。定着事象は自律追記。
 
 ## 13. GitHub issue の運用
 
-個人リポジトリの issue は、セッションをまたぐプロジェクト固有の作業を追跡するためにエージェントが作成してよい。ただし次の条件に従う。
-
-### 作成する条件
-
-- 対象リポジトリで Issues が有効で、既存 issue を検索して重複がない。
-- 作業内容が具体的で、受け入れ条件と検証方法を書ける。
-- セッション内で完了せず、後続の作業または判断が必要。
-- ユーザーが明示的に起票を求めた場合。
-
-### 作成しない条件
-
-- 複数プロジェクト横断のタスク（グローバルTODOに置く）。
-- 一時的な進捗、思いつき、未検証の推測。
-- 秘密情報、認証情報、個人情報、非公開URLを含む内容。
-- Issues が無効なリポジトリ（有効化はユーザー確認を得てから）。上流クローンなど自分が管理しないリポジトリ。
-
-### 本文と後始末
-
-- 本文には背景、現状、期待する結果、受け入れ条件、検証方法を含める。
-- 公開リポジトリでは内部パス、ホスト名、ログを本文に含めない。
-- ラベルは既存のものだけを使い、新規作成は確認を得る。
-- コミットやPRから `Refs #<番号>` / `Closes #<番号>` で参照する。
-- 完了時は検証結果をコメントしてから close する。未検証で close しない。
-- 起票と close は `gh issue create` / `gh issue close` を使い、一括操作はしない。
+- 個人リポの issue はセッション横断の作業追跡に利用可（手順は上表 `ci-delegation`）。
 
 ## 14. 作業優先順位の決定権
 
-- 作業の優先順位は、そのセッションを実行しているエージェントが決定する。
-- ユーザーからの明示的な指示がない限り、エージェントが技術的判断・依存関係・リスク・リソース効率に基づき優先順位を付ける。
-- ユーザーが優先順位を指定した場合は、その指示を尊重しつつ、技術的制約がある場合は相談する。
+- 未指定時は技術判断・依存・リスク・効率で優先決定（ユーザー指定尊重、制約時は相談）。
+  割り込み時は TODO 退避し再開（外部化 > セッション分割 > 圧縮）。
+- 承認/選択は質問カード（2〜4 択・先頭 `(推奨)`、自由記述必須時のみ通常文）。待機中も TODO 退避。
+- 確認カード前に手順検証（実測・dry-run 等）を完了し、メリット/デメリットがある場合のみ確認。
+  無リスクなら確認不要、確認は実施可否とリスク許容に絞る。
+- 疑わしい箇所（機微情報・実値混入等）は確認事項にせずファイル全文を読んで実測判断。
+- `policy-guard` が止める操作（`git reset --hard`・force push・`/tmp` 外削除・外部公開）は、
+  ツール呼出**直前のチャット発話**に「何をするか・対象・根拠」を日本語 3 行以内で出力してから呼ぶ。
+- `/tmp/` 配下の削除でも変数展開・コマンド置換（`for d in ...; do rm -rf -- "$d"; done` 等）を含む `rm -rf` は
+  `policy-guard` が拒否するため、リテラルパスを直接指定する（例: `rm -rf -- /tmp/foo /tmp/bar`）。
 
 ## 15. Rust
 
-### コーディング規約
+- `unsafe` 禁止（例外は文書化＋レビュー合意）。CI で `-D clippy::undocumented_unsafe_blocks` 必須。
+- テスト・フィクスチャ・スナップショット規約（compile-fail 対テスト・mutation check・`include_str!` 分離・
+  互換バンプ）は `references/scripting-rust.md` を参照。
 
-- **Rustコードにおいて `unsafe` ブロック・関数・トレイトの使用を禁止する。**
-- 例外的な事情（FFI境界、標準ライブラリの内部実装等）でやむを得ない場合は、事前に理由・影響範囲・安全性の根拠を文書化し、レビューで合意を得た上でのみ許容する。
-- CIで `cargo clippy -- -D clippy::undocumented_unsafe_blocks` 等のリンターを必須化し、検知時はビルド失敗とする。
+## 16. MCP・外部ツール・知見保存の一般原則
 
-### スクリプトツールの使い分け
-
-| 用途 | 採用ツール | 状態 |
-| --- | --- | --- |
-| 単体ファイルスクリプト（定置・運用） | `rust-script` | 成熟・活発 |
-| ワンライナー・式評価 | `rust-script`（`--expr` / `-e`） | 対応済み |
-| パイプ処理（stdin行処理） | `rust-script`（`--loop` / `-l`） | 対応済み |
-| プロジェクト内脚本管理（Scripts.toml） | `cargo-run` | 成熟・活発 |
-| 将来の標準機能 | 公式 `cargo script` | RFC 3502 標準化進行中 |
-
-- インストールは `cargo install rust-script` / `cargo install cargo-run`。公式 `cargo script` はCargo同梱予定。
-- 禁止: `cargo install cargo-script`（crates.io v0.2.8、非メンテ・廃止済み）。定置スクリプトの新規作成をPythonで行わず、Rust + cargo-script系を優先する。
-- 使い分け: 単体スクリプト・ワンライナー・パイプ処理は `rust-script`、プロジェクト内の開発コマンド群は `cargo-run`（Scripts.toml）。
-- 移行: Rust 1.85+（2026年後半目安）で公式 `cargo script` が安定化したら段階移行する。それまでは `rust-script` を継続使用する。
-
-## 16. MCP・外部ツールの一般原則
-
-ハーネス固有のMCP設定は各ハーネス側に置く。共通する原則は次のとおり。
-
-- ローカル情報（リポジトリ内コード、`references/`、`AGENTS.md`）を常に優先し、MCPはその不足を補う場合に限り使う。
-- 結果は出典・鮮度を確認し、compile/lint/test などの決定論的検証やローカル参照の代替にしない。
-- 独立した調査は並列実行し、同一情報の重複取得はしない。
-- 既定は読み取り専用。書き込み・変更系ツールはタスク上必要な場合のみ使う。
-- 破壊的操作（履歴破棄、強制削除、上書き、外部送信・課金）は事前にユーザー確認を得る。読み取り系は確認不要。
-- 秘密情報（トークン、鍵、`.env`、非公開コード）をクエリや本文に含めない。
-- 新しいMCPサーバの追加・有効化・`disabled` の解除は、ユーザーの承認を得てから行う。能力を減らす変更は確認不要。
+- ローカル情報優先・MCP 補助、既定読取専用。破壊的操作と新 MCP 追加/有効化/`disabled` 解除は事前確認
+  （能力縮小は不要）。秘密値入力・DeepSeek Web 検索禁止。
+- 低頻度 MCP は `mcpfs` マウント。冒頭で `memory` MCP と PC Hub（`hub.get_state` / `hub.memory_search`）参照
+  （秘密・Tier 2 不可）。`memory` MCP 更新時は `memory-mcp-meta` の `last_updated`（RFC 3339）を同時更新。
+  台帳は `~/.dsh/tool-catalog.md`。
+- **知見・失敗記録の 2 系統正本**: 汎用知見・設計判断は `<private-notes-repo>`（`notes/`・`adr/`、
+  実ドメイン/IP/秘密なし）、実機ランブックは Private `agent-hub/memory/`（`hub.memory_search` 直結）へ保存し、
+  再現性ある失敗も `事象 → 根本原因 → 回避策・判断` で圧縮蓄積。NotebookLM はクラウド扱いで `~/references` と区別。
+- **ADR 自動想起**: 方針転換・主要依存/ランナー変更・CI ガード変更・公開/認証境界変更時は、
+  `references/adr-scaffold.md` に従い新 ADR 追加（`Revisit Triggers` 付き）または
+  旧 ADR の `deprecated` / `superseded_by`・新側の `supersedes` 双方向更新を行う。
+- 定型・一括操作は公式 CLI、大量二値/選択/採点分類は出力トークン 0 の `~/.local/bin/gemini-decision`
+  （`gemini-decision-2`）、横断意味検索は `~/.local/bin/ragcore`、過去セッションは
+  `~/.config/opencode/scripts/session-search.rs`（互換: `session-search.py`）を優先。
