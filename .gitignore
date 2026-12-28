@@ -15,6 +15,7 @@ sessions/
 storages/
 *.log
 tools/export-instructions.denylist.local
+tools/export-instructions.sanitize.local.json
 # 認証情報ファイル（資格情報JSON・秘密鍵バンドル等）
 service*.json
 service.json

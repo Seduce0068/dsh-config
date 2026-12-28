@@ -29,6 +29,16 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 - `tools/export-instructions.sh`: `instructions/` への同期。apply 時は秘密・private 情報（ホームパス、
   RFC1918、tailnet ホスト名、任意の denylist）を走査し、検出時はコミット前に中断する。
   追加の禁止語は未追跡の `tools/export-instructions.denylist.local`（1 行 1 語）に置く。
+- `instructions/AGENTS/agents-AGENTS.md` は書き込み前にローカルルールで決定論的にサニタイズする。
+  ルールは未追跡の `tools/export-instructions.sanitize.local.json` か環境変数
+  `EXPORT_SANITIZE_RULES`（ファイルパスまたはインライン JSON）で指定する。
+  形式は `{"<private-notes-repo>": ["<local-private-notes-identifier>"], ...}` で、置換先は
+  `agents-AGENTS.sync.json` の `sanitized_replacements` に宣言されたプレースホルダのみ許可する。
+  同期時は `source_sha256` / `mirror_sha256` / `synced_at` を更新し、ルール未設定で差分がある場合は fail-closed。
+  apply 後と commit / push 前に `tools/check-agents-sync.sh` を必須ゲートとして実行する。
+- `workspace-AGENTS.md` の同期元は `~/work/repos/AGENTS.md`（`WORKSPACE_AGENTS_MD` または
+  `DSH_WORKSPACE_AGENTS_MD` で上書き可能）。
+- `tools/test-export-instructions.sh` と `tools/test-export-instructions.rs` は CI で実行する。
 - `tools/install.sh`: ローカルで `bash -n` と shellcheck を通す。実行前は必ず dry-run で
   内容を確認する。CI は 3 スクリプト（`check-config.sh` / `export-instructions.sh` /
   `install.sh`）の `bash -n` を検証する。shellcheck はローカルのみ。

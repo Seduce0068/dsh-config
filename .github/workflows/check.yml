@@ -49,6 +49,8 @@ jobs:
         run: bash tools/check-agents-sync.sh
       - name: AGENTS.md sync check tests
         run: bash tools/test-agents-sync.sh
+      - name: Export instructions tests (shell)
+        run: bash tools/test-export-instructions.sh
       - name: Version pins match versions.md
         run: |
           set -euo pipefail
@@ -93,6 +95,10 @@ jobs:
           persist-credentials: false
       - name: Install rust-script
         run: cargo install rust-script --locked
+      - name: Export instructions compile check
+        run: rustc --edition 2021 -D warnings tools/export-instructions.rs -o "${RUNNER_TEMP:-/tmp}/export-instructions"
+      - name: Export instructions tests (Rust)
+        run: rust-script tools/test-export-instructions.rs
       - name: spill wrapper tests
         run: bash tools/test-spill.sh
       - name: plugin unit tests
