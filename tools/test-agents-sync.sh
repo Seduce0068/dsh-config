@@ -210,7 +210,7 @@ check "CI warning escapes percent" output_has "%250A"
 check "CI warning adds no extra line" output_line_count_is 2
 check "CI warning has no raw carriage return" output_has_no_cr
 
-OUTPUT="$(bash "$dir/tools/check-agents-sync.sh" 2>&1)"
+OUTPUT="$(env -u GITHUB_ACTIONS bash "$dir/tools/check-agents-sync.sh" 2>&1)"
 RC=$?
 check "non-CI warning still exits 0 (got $RC)" test "$RC" -eq 0
 check "non-CI warning prefix present" output_has "WARN:"
