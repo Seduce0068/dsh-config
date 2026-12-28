@@ -13,7 +13,7 @@
 
 ## 原則
 
-- **グローバル共通ルールの正本（SSOT）は `~/.agents/AGENTS.md`**（正本リポジトリ: `Seduce0068/agents`、公開サニタイズ版テンプレート: `Seduce0068/agents-template`）。各リポジトリ root の `AGENTS.md` には固有差分のみを書く。
+- **グローバル共通ルールの正本（SSOT）は `~/.agents/AGENTS.md`**（正本リポジトリ: `<private-repo>`、公開サニタイズ版テンプレート: `Seduce0068/agents-template`）。各リポジトリ root の `AGENTS.md` には固有差分のみを書く。
 - `instructions/AGENTS/agents-AGENTS.md` は正本から個人固有情報・非公開リポジトリ名をマスクした**同期ミラー（非正本）**である。直接編集せず、正本更新後に同期し、同期メタデータ（`instructions/AGENTS/agents-AGENTS.sync.json`）を併せて更新する。
 - 秘密情報は指示ファイルに書かない（環境変数 / secret store）。
 - 指示は短く、非自明な規約と検証コマンドに絞る。
@@ -34,3 +34,4 @@
 - `tools/check-agents-sync.sh` で `agents-AGENTS.md` と `agents-AGENTS.sync.json` の整合性および鮮度を検証する（CI 組み込み）。
   - 通常実行（CI）: マニフェスト構文・必須キー・`mirror_sha256` 一致を検証し、同期から 30 日超過時は警告を出力する。
   - `--check-local`: ローカルの `~/.agents/AGENTS.md` が存在する場合、`source_sha256` との一致も検証する。
+  - 未来の `synced_at`、不正な `max_age_days_warn`（`bool` / `NaN` / `inf` 等）、非 object の JSON、`mirror_path` の symlink によるリポジトリ外脱出、ハッシュ不一致はエラー終了する。負例は `tools/test-agents-sync.sh` で CI 実行する。
