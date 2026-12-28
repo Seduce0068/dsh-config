@@ -30,7 +30,7 @@ jobs:
             scripts/bootstrap-repo.sh \
             scripts/generate-repo-inventory \
             scripts/repo-hygiene-audit \
-            passkey-gateway/scripts/*.sh \
+            gateway/scripts/*.sh \
             zed/local-bin/*; do
             bash -n "$f"
           done

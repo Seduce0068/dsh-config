@@ -1,6 +1,6 @@
 # AGENTS.md（dsh-config プロジェクト指示）
 
-共通ルールのグローバル正本は `~/.agents/AGENTS.md`（`Seduce0068/agents`）であり、本ファイルは
+共通ルールのグローバル正本は `~/.agents/AGENTS.md`（`<private-repo>`）であり、本ファイルは
 `dsh-config`（個人環境のサニタイズ済み設定・環境情報バックアップ）固有の差分・同期ルールのみを記述する。
 
 ## 基本原則（プロジェクト固有の強調）

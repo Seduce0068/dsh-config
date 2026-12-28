@@ -5,7 +5,7 @@
 ## 完全に除外
 
 - `<home>/.config/opencode/dsh.env`（APIキー・GITHUB_MCP_TOKEN等）
-- `passkey-gateway/oauth2-proxy/oauth2-proxy.env`、`pocket-id/pocket-id.env`、`register/pocket-id.env`
+- `<private-repo>/oauth2-proxy/oauth2-proxy.env`、`pocket-id/pocket-id.env`、`register/pocket-id.env`
 - Pocket ID の DB（`*.db`）とバックアップ
 - DSHのセッション/会話履歴（`~/.dsh*/sessions`, `storages`）
 - `inbox/`（ワンタイムURL・トークンを含む）

@@ -40,7 +40,7 @@ chmod 600 ~/.config/git/ignore
 gh auth status
 
 # 4. システム設定（root 権限が必要・パスキー承認）
-passkey-gateway/scripts/agent-sudo.sh /tmp/sudo-url.txt -- \
+<private-repo>/scripts/agent-sudo.sh /tmp/sudo-url.txt -- \
   cp git/config/system-gitconfig /etc/gitconfig
 ```
 

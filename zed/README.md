@@ -103,8 +103,8 @@ zed ~/document/deepseek-harness/default-workspace               # 再起動
 
 ## 詳細
 
-- 設計意図・検証結果: `passkey-gateway/docs/zed-setup-2026-11-10.md`（DeepSeek Harness ワークスペース内）
-- dsh-TUI: `passkey-gateway/docs/dsh-tui-setup-2026-11-10.md`
+- 設計意図・検証結果: `<private-repo>/docs/zed-setup-2026-11-10.md`（DeepSeek Harness ワークスペース内）
+- dsh-TUI: `<private-repo>/docs/dsh-tui-setup-2026-11-10.md`
 
 ## 参考: レイアウト永続化の仕組み（Zed 1.28.1 ソース調査）
 
