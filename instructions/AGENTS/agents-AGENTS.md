@@ -44,8 +44,9 @@ DSH / opencode 等の共通指示正本（agy は `harness/agy/GEMINI.md`）。
 | 記憶・ナレッジ検索・知見/失敗記録 | `references/agent-memory.md`, `references/rag-usage.md`, `references/knowledge-management.md` |
 | MCP 操作/同期・Skill vs MCP 責務判断 | `references/mcp.md`, `references/skills-over-mcp.md` |
 | ツール・MCP・スキルの試用/本導入/アーカイブ | `references/tool-lifecycle.md` |
-| 参照文書の一覧・候補絞り込み（先読み索引） | `references/index.md` |
+| 現行スキル外の専門作業・退避スキル復活 | `archive/skills/index.md`（1 回検索し必要時のみ復活提案） |
 | NotebookLM 投入・共有前 | `references/notebooklm-policy.md` |
+| 参照文書の一覧・候補絞り込み（先読み索引） | `references/index.md` |
 
 ## 0. 言語（最優先）
 
@@ -135,7 +136,7 @@ DSH / opencode 等の共通指示正本（agy は `harness/agy/GEMINI.md`）。
 
 - OKF v0.3 フロントマター（必須 `type`、推奨 `title`/`description`/`tags`）、RFC 3339 オフセット日時
   （`verified.at >= generated.at` のみ信頼度効力）。markdownlint 準拠、`title` 付き本文は `##` 開始。
-- `references/index.md` 等の索引 / `log.md` はフロントマターなし単一 `#` の予約ファイル。探索時は索引を先読。
+- `index.md` / `log.md` はフロントマターなし単一 `#` の予約ファイル。探索時は `index.md` 先読。
 
 ## 9. スクリプト要件
 
@@ -187,7 +188,7 @@ DSH / opencode 等の共通指示正本（agy は `harness/agy/GEMINI.md`）。
   （秘密・Tier 2 不可）。`memory` MCP 更新時は `memory-mcp-meta` の `last_updated`（RFC 3339）を同時更新。
   台帳は `~/.dsh/tool-catalog.md`。
 - **知見・失敗記録の 2 系統正本**: 汎用知見・設計判断は `<private-notes-repo>`（`notes/`・`adr/`、
-  実ドメイン/IP/秘密なし）、実機ランブックは Private `agent-hub/memory/`（`hub.memory_search` 直結）へ保存し、
+  実ドメイン/IP/秘密なし）、実機ランブックは Private `<private-hub-repo>/memory/`（`hub.memory_search` 直結）へ保存し、
   再現性ある失敗も `事象 → 根本原因 → 回避策・判断` で圧縮蓄積。NotebookLM はクラウド扱いで `~/references` と区別。
 - **ADR 自動想起**: 方針転換・主要依存/ランナー変更・CI ガード変更・公開/認証境界変更時は、
   `references/adr-scaffold.md` に従い新 ADR 追加（`Revisit Triggers` 付き）または

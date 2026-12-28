@@ -1,0 +1,14 @@
+{
+  "canonical_repo": "Seduce0068/agents",
+  "canonical_path": "AGENTS.md",
+  "public_template": "Seduce0068/agents-template",
+  "mirror_path": "instructions/AGENTS/agents-AGENTS.md",
+  "source_sha256": "2434cc8c391c7a0bbcdf78ddd6c2bf41a5cd56fb1b333652f6ac63f0ce18b508",
+  "mirror_sha256": "d5fcd159735e657560141939dff9e7dd6a6eec2bd5685739cccf4388fbb18977",
+  "synced_at": "2026-12-28T14:53:00+09:00",
+  "sanitized_replacements": [
+    "<private-notes-repo>",
+    "<private-hub-repo>"
+  ],
+  "max_age_days_warn": 30
+}

@@ -18,6 +18,8 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 ## 検証
 
 - `tools/check-config.sh`: 設定例（JSONC対応）・YAML（テンプレート除外）・リンクの静的検証。
+- `tools/check-agents-sync.sh`: `instructions/AGENTS/agents-AGENTS.md` と同期マニフェスト
+  （`agents-AGENTS.sync.json`）のハッシュ整合性・鮮度検証（`--check-local` でローカル正本との差分検証）。
 - `tools/export-instructions.sh`: `instructions/` への同期。apply 時は秘密・private 情報（ホームパス、
   RFC1918、tailnet ホスト名、任意の denylist）を走査し、検出時はコミット前に中断する。
   追加の禁止語は未追跡の `tools/export-instructions.denylist.local`（1 行 1 語）に置く。

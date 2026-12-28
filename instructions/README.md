@@ -13,18 +13,24 @@
 
 ## 原則
 
-- **グローバル共通ルールの正本は `~/.agents/AGENTS.md`**（`agents-template`）。各リポジトリ root の `AGENTS.md` には固有差分のみを書く。
+- **グローバル共通ルールの正本（SSOT）は `~/.agents/AGENTS.md`**（正本リポジトリ: `Seduce0068/agents`、公開サニタイズ版テンプレート: `Seduce0068/agents-template`）。各リポジトリ root の `AGENTS.md` には固有差分のみを書く。
+- `instructions/AGENTS/agents-AGENTS.md` は正本から個人固有情報・非公開リポジトリ名をマスクした**同期ミラー（非正本）**である。直接編集せず、正本更新後に同期し、同期メタデータ（`instructions/AGENTS/agents-AGENTS.sync.json`）を併せて更新する。
 - 秘密情報は指示ファイルに書かない（環境変数 / secret store）。
 - 指示は短く、非自明な規約と検証コマンドに絞る。
 
 ## バックアップ（2026-11-09 追加）
 
 - `AGENTS/`: 個人・ツール別 `AGENTS.md` のコピー（sanitized）
+  - `agents-AGENTS.md`: 正本 `~/.agents/AGENTS.md` のサニタイズ済みミラー
+  - `agents-AGENTS.sync.json`: コピー元ハッシュ（`source_sha256`）・ミラーハッシュ（`mirror_sha256`）・同期日時（`synced_at`）の記録
 - `skills/`: 個人 Skills のコピー（canonical: `~/.agents/skills`）
 - これらは復元用の控え。正本は各ホームのファイル。
 
-## 自動同期
+## 自動同期・鮮度チェック
 
 - `tools/export-instructions.sh` で `AGENTS.md` / Skills を `instructions/` へ同期（既定は dry-run）。
   - `--apply`: コピー / `--commit`: コミット / `--push`: push まで。
   - 実行前に秘密スキャン（0 件でなければ中止）。
+- `tools/check-agents-sync.sh` で `agents-AGENTS.md` と `agents-AGENTS.sync.json` の整合性および鮮度を検証する（CI 組み込み）。
+  - 通常実行（CI）: マニフェスト構文・必須キー・`mirror_sha256` 一致を検証し、同期から 30 日超過時は警告を出力する。
+  - `--check-local`: ローカルの `~/.agents/AGENTS.md` が存在する場合、`source_sha256` との一致も検証する。
