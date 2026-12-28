@@ -47,6 +47,8 @@ jobs:
           bash tools/check-config.sh
       - name: AGENTS.md sync integrity & freshness check
         run: bash tools/check-agents-sync.sh
+      - name: AGENTS.md sync check tests
+        run: bash tools/test-agents-sync.sh
       - name: Version pins match versions.md
         run: |
           set -euo pipefail
