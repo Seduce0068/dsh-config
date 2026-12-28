@@ -100,7 +100,7 @@ jobs:
       - name: Export instructions tests (Rust)
         run: rust-script tools/test-export-instructions.rs
       - name: spill wrapper tests
-        run: bash tools/test-spill.sh
+        run: rust-script tools/test-spill.rs
       - name: plugin unit tests
         run: node --test dsh/plugins/dsh-spill-result/test/pure.test.mjs
       # 依存（@deepseek-ai/schemastery）はプロファイル導入時にしか解決できないため、
