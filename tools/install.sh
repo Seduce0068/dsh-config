@@ -31,7 +31,7 @@ Options:
      浮動する latest / 最新 LTS には倒さない（明示指定で上書き可）。
    - alpha 系は Node ^24.22.3 || >=26.13.1 を要求。
      --node-version 固定時はこの範囲を満たすこと。
-   - dsh-config のリストア手順は README.md と passkey-gateway/docs/ を参照。
+   - dsh-config のリストア手順は README.md と gateway/docs/ を参照。
 EOF
 }
 

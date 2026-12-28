@@ -11,7 +11,7 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 - LAN 内部 IPv4 / PID / Docker bridge ID は `<private-ip>` / `<pid>` / `<bridge-id>` にマスクしています。
 - 公開 IPv4 / tailnet IPv4 / tailnet ドメイン・ホスト名 / 旧アカウント名 / 実ハードウェア情報は
   `<PUBLIC_IP>` / `<TAILNET_IP>` / `<tailnet>` / `<host>.<tailnet>` / `<account>` / `<gpu>` / `<disk>` に置換しています。
-- 旧アカウント配下の非公開リポジトリ名・件数・コミットハッシュ・ディスクUUIDは
+- 非公開リポジトリ名・件数・コミットハッシュ・ディスクUUIDは
   `<private-repo>` / `<count>` / `<commit>` / `<disk-uuid>` に置換しています（スクリプトの照合対象は現行アカウント名）。
 - 環境変数は「名前のみ」を `.env.example` に記載しています（値は空）。
 
@@ -40,8 +40,20 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
   `DSH_WORKSPACE_AGENTS_MD` で上書き可能）。
 - `tools/test-export-instructions.sh` と `tools/test-export-instructions.rs` は CI で実行する。
 - `tools/install.sh`: ローカルで `bash -n` と shellcheck を通す。実行前は必ず dry-run で
-  内容を確認する。CI は 3 スクリプト（`check-config.sh` / `export-instructions.sh` /
-  `install.sh`）の `bash -n` を検証する。shellcheck はローカルのみ。
+  内容を確認する。shellcheck はローカルのみ。
+- `.github/workflows/check.yml` は `static` と `spill` の 2 ジョブで CI を実行する。
+  `static` は `tools/*.sh`・`local-bin/*.sh`・`scripts/bootstrap-repo.sh`・
+  `scripts/generate-repo-inventory`・`scripts/repo-hygiene-audit`・
+  `gateway/scripts/*.sh`・`zed/local-bin/*` の `bash -n`、プラグイン JS
+  （`dsh/plugins/*/*.js`・`dsh/plugins/*/lib/*.js`・`dsh/plugins/*/test/*.mjs` の
+  `node --check`）と `zed/restore-layout.py` の `py_compile`、PyYAML 導入後の
+  `bash tools/check-config.sh`、`bash tools/check-agents-sync.sh`、
+  `bash tools/test-agents-sync.sh`、`bash tools/test-export-instructions.sh`、
+  `dsh/versions.md` と `dsh/dsh/profiles/web/package.json` の `@deepseek-ai` バージョン整合、
+  `tools/secret-scan.rs` による追跡ファイル秘密スキャン、Betterleaks による全履歴スキャンを実行する。
+  `spill` は `rustc` による `tools/export-instructions.rs` のコンパイル確認、
+  `rust-script tools/test-export-instructions.rs`、`rust-script tools/test-spill.rs`、
+  `dsh/plugins/dsh-spill-result` の単体テストと依存がある場合の統合テストを実行する。
 
 ## 新環境インストール（Node LTS + DSH）
 
@@ -74,7 +86,7 @@ bash tools/install.sh --apply --dsh-version alpha
 - `latest` が指す版は変動するため、再現時は `npm view @deepseek-ai/dsh dist-tags`
   で確認する（2026-11-30 時点: `latest` = `0.2.2-rc.5`、`alpha` = `0.2.3-alpha.3`）。
 - dsh-config 自体のリストア手順は本 README の「再現の考え方」と
-  `passkey-gateway/docs/` を参照（本スクリプトは設定を書き換えない）。
+  `gateway/docs/` を参照（本スクリプトは設定を書き換えない）。
 
 ## プレースホルダの展開（復元時）
 
@@ -113,21 +125,21 @@ Python・npm・systemd では展開されず復元が失敗する。
 
 `systemd/user/*.service` には個人環境パスや日本語ディレクトリ名をハードコードせず、
 カスタムスクリプトの実行エントリポイントを `%h/.local/bin/` へ統一している。
-リポジトリ配置先の既定は `%h/work/repos/dsh-config` および `%h/work/repos/passkey-gateway` とし、
+リポジトリ配置先の既定は `%h/work/repos/dsh-config` および `%h/work/repos/<private-repo>` とし、
 環境ごとの差分は `EnvironmentFile=-%h/.config/dsh-config/systemd.env`（任意ファイル・未作成でも可）で上書きする。
 
 | ユーザー unit | `~/.local/bin/` 配置名 | 元スクリプト | 配置方法 |
 | --- | --- | --- | --- |
 | `dsh-config-sync.service` | `dsh-config-sync` | `scripts/dsh-config-sync.rs` | symlink または実行ラッパー（`rust-script` が `%h/.cargo/bin` にあること） |
-| `dsh-backup-offsite.service` | `dsh-backup-offsite` | `passkey-gateway/scripts/backup-offsite.sh` | symlink または実行ラッパー |
-| `dsh-github-inventory.service` | `dsh-github-inventory` | `passkey-gateway/scripts/github-inventory.sh` | symlink または実行ラッパー |
-| `dsh-health-report.service` | `dsh-health-report` | `passkey-gateway/scripts/health-report.sh` | symlink または実行ラッパー |
-| `dsh-passkey-stack.service` | `dsh-passkey-stack` | `passkey-gateway/scripts/start-gate-stack.sh` | **実行ラッパー必須**（下記注意参照） |
-| `dsh-passkey-watchdog.service` | `dsh-passkey-watchdog` | `passkey-gateway/scripts/watchdog.sh` | symlink または実行ラッパー |
+| `dsh-backup-offsite.service` | `dsh-backup-offsite` | `gateway/scripts/backup-offsite.sh` | symlink または実行ラッパー |
+| `dsh-github-inventory.service` | `dsh-github-inventory` | `gateway/scripts/github-inventory.sh` | symlink または実行ラッパー |
+| `dsh-health-report.service` | `dsh-health-report` | `gateway/scripts/health-report.sh` | symlink または実行ラッパー |
+| `dsh-passkey-stack.service` | `dsh-passkey-stack` | `gateway/scripts/start-gate-stack.sh` | **実行ラッパー必須**（下記注意参照） |
+| `dsh-passkey-watchdog.service` | `dsh-passkey-watchdog` | `gateway/scripts/watchdog.sh` | symlink または実行ラッパー |
 | `repo-hygiene-audit.service` | `repo-hygiene-audit` | `scripts/repo-hygiene-audit` | symlink または実行ファイル |
 | `dsh-web*.service` | `dsh-samesite-lax.sh`, `dsh-lan-forward*.sh` | `local-bin/*` | symlink またはコピー |
 
-- **注意（`dsh-passkey-stack`）**: `passkey-gateway/scripts/start-gate-stack.sh` は
+- **注意（`dsh-passkey-stack`）**: `gateway/scripts/start-gate-stack.sh` は
   `dirname "${BASH_SOURCE[0]}"` で親ディレクトリを解決するため、`~/.local/bin/dsh-passkey-stack` へ
   直接 symlink を張ると `~/.local` を参照してしまう。以下のように `exec` ラッパーを配置する。
 
@@ -136,21 +148,21 @@ mkdir -p "$HOME/.local/bin" "$HOME/.config/systemd/user" "$HOME/.config/dsh-conf
 
 # 1) ~/.local/bin/ へエントリポイントを配置（例: 標準配置 ~/work/repos/ の場合）
 ln -sfn "$HOME/work/repos/dsh-config/scripts/dsh-config-sync.rs" "$HOME/.local/bin/dsh-config-sync"
-ln -sfn "$HOME/work/repos/passkey-gateway/scripts/backup-offsite.sh" "$HOME/.local/bin/dsh-backup-offsite"
-ln -sfn "$HOME/work/repos/passkey-gateway/scripts/github-inventory.sh" "$HOME/.local/bin/dsh-github-inventory"
-ln -sfn "$HOME/work/repos/passkey-gateway/scripts/health-report.sh" "$HOME/.local/bin/dsh-health-report"
-ln -sfn "$HOME/work/repos/passkey-gateway/scripts/watchdog.sh" "$HOME/.local/bin/dsh-passkey-watchdog"
+ln -sfn "$HOME/work/repos/<private-repo>/scripts/backup-offsite.sh" "$HOME/.local/bin/dsh-backup-offsite"
+ln -sfn "$HOME/work/repos/<private-repo>/scripts/github-inventory.sh" "$HOME/.local/bin/dsh-github-inventory"
+ln -sfn "$HOME/work/repos/<private-repo>/scripts/health-report.sh" "$HOME/.local/bin/dsh-health-report"
+ln -sfn "$HOME/work/repos/<private-repo>/scripts/watchdog.sh" "$HOME/.local/bin/dsh-passkey-watchdog"
 
 cat <<'EOF' > "$HOME/.local/bin/dsh-passkey-stack"
 #!/usr/bin/env bash
-exec "${DSH_PASSKEY_GATEWAY_DIR:-$HOME/work/repos/passkey-gateway}/scripts/start-gate-stack.sh" "$@"
+exec "${DSH_PASSKEY_GATEWAY_DIR:-$HOME/work/repos/<private-repo>}/scripts/start-gate-stack.sh" "$@"
 EOF
 chmod 700 "$HOME/.local/bin/dsh-passkey-stack"
 
 # 2) 別パスに clone している場合は systemd.env で上書き（任意）
 cat <<'EOF' > "$HOME/.config/dsh-config/systemd.env"
 DSH_CONFIG_REPO=/path/to/dsh-config
-DSH_PASSKEY_GATEWAY_DIR=/path/to/passkey-gateway
+DSH_PASSKEY_GATEWAY_DIR=/path/to/<private-repo>
 EOF
 chmod 600 "$HOME/.config/dsh-config/systemd.env"
 
@@ -182,7 +194,7 @@ web / headless / agentrouter プロファイルには `link:` / `file:` のロ�
 - `environment/`: OS/カーネル/ハードウェア/バージョン/待受ポート/ネットワーク概要
 - `dsh/`: DSHのプロファイル構成（web / agentrouter / headless）、バージョン、自作プラグインのソース（`dsh/plugins/`）
 - `systemd/`: ユーザーunit・システムunit（DSH/ゲート/監視/バックアップ）
-- `passkey-gateway/`: パスキーゲートのcompose/Caddy設定、運用スクリプト、主要ドキュメント
+- `gateway/`: パスキーゲートのcompose/Caddy設定、運用スクリプト、主要ドキュメント
 - `tools/`: 静的検証・エクスポート・新環境インストールのスクリプト
 - `instructions/`: ハーネス共通指示とスキルのバックアップ
 - `git/`: Git 設定例、`local-bin/`: ローカルラッパー
@@ -191,10 +203,10 @@ web / headless / agentrouter プロファイルには `link:` / `file:` のロ�
 
 ## 外部依存（未収録のスクリプト）
 
-`passkey-gateway/scripts/gen-staging-env.sh` と `passkey-gateway/scripts/verify-staging.sh` は
+`gateway/scripts/gen-staging-env.sh` と `gateway/scripts/verify-staging.sh` は
 ラッパーであり、同じディレクトリの `staging_env.py` / `verify_staging.py` に処理を委譲します。
 両 `.py` はローカル状態や秘密情報を扱うため、このサニタイズ済みバックアップには収録していません。
-利用する場合は元の passkey-gateway 環境から入手し、各ラッパーと同じディレクトリへ配置してください。
+利用する場合は元のゲート環境から入手し、各ラッパーと同じディレクトリへ配置してください。
 
 - `staging_env.py`: ローカル検証用の認証情報を生成・検証する（既存キー/DBはリセットしない）。
 - `verify_staging.py`: 一時コンテナと使い捨てDBで検証する（既存プロジェクトを再利用・停止しない）。
@@ -206,4 +218,4 @@ web / headless / agentrouter プロファイルには `link:` / `file:` のロ�
 
 1. このPCの環境（Kubuntu/DSH）を再構築する際の参照資料。
 2. 秘密は別管理（パスワードマネージャ等）から投入する。
-3. 手順の詳細は `passkey-gateway/docs/` を参照。
+3. 手順の詳細は `gateway/docs/` を参照。

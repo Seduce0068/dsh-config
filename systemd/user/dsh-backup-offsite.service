@@ -1,6 +1,6 @@
 [Unit]
 Description=DSH offsite backup to external disk (sdb2)
-Documentation=file://%h/work/repos/passkey-gateway/docs/backup-restore.md
+Documentation=file://%h/work/repos/<private-repo>/docs/backup-restore.md
 OnFailure=dsh-notify@%N.service
 
 [Service]
