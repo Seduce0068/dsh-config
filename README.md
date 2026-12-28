@@ -17,7 +17,7 @@ DeepSeek Harness（DSH）の設定と、このPCの環境情報をまとめた**
 
 ## 指示ファイルの SSOT と同期ミラー
 
-- グローバル共通指示の SSOT は `~/.agents/AGENTS.md`（正本リポジトリ `Seduce0068/agents`、公開サニタイズ版テンプレート `Seduce0068/agents-template`）。
+- グローバル共通指示の SSOT は `~/.agents/AGENTS.md`（正本リポジトリ `<private-repo>`、公開サニタイズ版テンプレート `Seduce0068/agents-template`）。
 - `instructions/AGENTS/agents-AGENTS.md` は個人固有情報・非公開リポジトリ名をマスクした同期ミラー（非正本）であり、直接編集せず正本から同期する。整合性・鮮度は `agents-AGENTS.sync.json` と `tools/check-agents-sync.sh` で検証する。
 
 ## 検証

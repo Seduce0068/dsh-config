@@ -13,7 +13,7 @@
 
 ## 原則
 
-- **グローバル共通ルールの正本（SSOT）は `~/.agents/AGENTS.md`**（正本リポジトリ: `Seduce0068/agents`、公開サニタイズ版テンプレート: `Seduce0068/agents-template`）。各リポジトリ root の `AGENTS.md` には固有差分のみを書く。
+- **グローバル共通ルールの正本（SSOT）は `~/.agents/AGENTS.md`**（正本リポジトリ: `<private-repo>`、公開サニタイズ版テンプレート: `Seduce0068/agents-template`）。各リポジトリ root の `AGENTS.md` には固有差分のみを書く。
 - `instructions/AGENTS/agents-AGENTS.md` は正本から個人固有情報・非公開リポジトリ名をマスクした**同期ミラー（非正本）**である。直接編集せず、正本更新後に同期し、同期メタデータ（`instructions/AGENTS/agents-AGENTS.sync.json`）を併せて更新する。
 - 秘密情報は指示ファイルに書かない（環境変数 / secret store）。
 - 指示は短く、非自明な規約と検証コマンドに絞る。

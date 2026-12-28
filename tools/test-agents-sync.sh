@@ -58,7 +58,7 @@ import sys
 repo = pathlib.Path(sys.argv[1])
 mirror = repo / "instructions/AGENTS/agents-AGENTS.md"
 manifest = {
-    "canonical_repo": "Seduce0068/agents",
+    "canonical_repo": "<private-repo>",
     "canonical_path": "AGENTS.md",
     "public_template": "Seduce0068/agents-template",
     "mirror_path": "instructions/AGENTS/agents-AGENTS.md",
@@ -197,7 +197,7 @@ check "drifting --check-local reports drift" output_has "drifted from manifest s
 echo "== 7. CI warning の制御文字・% をエスケープ =="
 dir="$WORK/warning"
 make_repo "$dir"
-set_manifest_raw "$dir" canonical_repo '"Seduce0068/agents\n::error::injected%0A\rX"'
+set_manifest_raw "$dir" canonical_repo '"<private-repo>\n::error::injected%0A\rX"'
 set_manifest_raw "$dir" synced_at '"2000-01-01T00:00:00+00:00"'
 set_manifest_raw "$dir" max_age_days_warn '1'
 OUTPUT="$(GITHUB_ACTIONS=true bash "$dir/tools/check-agents-sync.sh" 2>&1)"
