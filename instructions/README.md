@@ -30,8 +30,15 @@
 
 - `tools/export-instructions.sh` で `AGENTS.md` / Skills を `instructions/` へ同期（既定は dry-run）。
   - `--apply`: コピー / `--commit`: コミット / `--push`: push まで。
+  - `agents-AGENTS.md` は未追跡の `tools/export-instructions.sanitize.local.json`（または env
+    `EXPORT_SANITIZE_RULES`）のルールで非公開リポジトリ識別子をプレースホルダへ置換し、
+    `agents-AGENTS.sync.json` の `source_sha256` / `mirror_sha256` / `synced_at` を自動更新する。
+    ルール未設定で差分がある場合は fail-closed で中止する。
+  - apply 後と `--commit` / `--push` 前に `tools/check-agents-sync.sh` を必須ゲートとして実行する。
+  - `workspace-AGENTS.md` の同期元は `~/work/repos/AGENTS.md`（`WORKSPACE_AGENTS_MD` /
+    `DSH_WORKSPACE_AGENTS_MD` で上書き可能）。
   - 実行前に秘密スキャン（0 件でなければ中止）。
 - `tools/check-agents-sync.sh` で `agents-AGENTS.md` と `agents-AGENTS.sync.json` の整合性および鮮度を検証する（CI 組み込み）。
   - 通常実行（CI）: マニフェスト構文・必須キー・`mirror_sha256` 一致を検証し、同期から 30 日超過時は警告を出力する。
   - `--check-local`: ローカルの `~/.agents/AGENTS.md` が存在する場合、`source_sha256` との一致も検証する。
-  - 未来の `synced_at`、不正な `max_age_days_warn`（`bool` / `NaN` / `inf` 等）、非 object の JSON、`mirror_path` の symlink によるリポジトリ外脱出、ハッシュ不一致はエラー終了する。負例は `tools/test-agents-sync.sh` で CI 実行する。
+  - 未来の `synced_at`、不正な `max_age_days_warn`（`bool` / `NaN` / `inf` 等）、非 object の JSON、`mirror_path` の symlink によるリポジトリ外脱出、ハッシュ不一致はエラー終了する。負例は `tools/test-agents-sync.sh`、export 側は `tools/test-export-instructions.sh` / `tools/test-export-instructions.rs` で CI 実行する。
