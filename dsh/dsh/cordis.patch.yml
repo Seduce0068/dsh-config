@@ -76,6 +76,8 @@
                 **Principle:** 違反する原則 (SOLID, DRY, CQRS, DDD等)
                 **Impact:** 将来の変更コスト・リファクタリング難易度
                 **Evidence:** 該当コード抜粋・依存グラフ抜粋
+                **evidence_cmd:** 再現/検証コマンド候補（shell 不可のため親が実行。なければ null）
+                **static_proof:** 該当 file:line と静的根拠
                 **Remediation:** リファクタリング方針・パターン適用例
                 **References:** 関連ADR/設計ドキュメント
 
@@ -181,6 +183,8 @@
                 **Issue:** 運用上の問題説明
                 **Impact:** MTTR/可用性/運用コストへの影響
                 **Evidence:** 該当コード・設定・インフラ定義抜粋
+                **evidence_cmd:** 再現/検証コマンド候補（shell 不可のため親が実行。なければ null）
+                **static_proof:** 該当 file:line と静的根拠
                 **Remediation:** 実装パターン・ツール導入・手順書更新案
                 **Runbook Action:** インシデント時の初動アクション追加案
 
@@ -288,6 +292,8 @@
                 **Issue:** 具体的な問題説明
                 **Impact:** 攻撃シナリオ・影響範囲
                 **Evidence:** 該当コード抜粋
+                **evidence_cmd:** 再現/検証コマンド候補（shell 不可のため親が実行。なければ null）
+                **static_proof:** 該当 file:line と静的根拠
                 **Remediation:** 修正案・推奨ライブラリ・設定例
                 **References:** CWE/OWASP/関連ドキュメントリンク
 
