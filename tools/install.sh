@@ -25,7 +25,7 @@ Options:
 注意:
   - Node は $HOME/.local/node/<version> へ配置し、
     $HOME/.local/bin に symlink を張る。PATH は自動変更しない。
-   - DSH 更新後に稼働中の dsh-web-agentrouter を即時再起動すると
+   - DSH 更新後に稼働中の dsh-web を即時再起動すると
      セッションが切れる。予約リスタートを使うこと。
    - 既定値は dsh/versions.md の記載版（再現の正）を使う。
      浮動する latest / 最新 LTS には倒さない（明示指定で上書き可）。
@@ -191,7 +191,7 @@ main() {
   log "PATH に $HOME/.local/bin を追加してください（このスクリプトは変更しません）"
   log "DSH を更新した場合、稼働中サービスの再起動は予約リスタートで実施してください"
   log "例: systemd-run --user --on-active=120s --unit=dsh-restart \\"
-  log "    /usr/bin/systemctl --user restart dsh-web-agentrouter"
+  log "    /usr/bin/systemctl --user restart dsh-web"
   if [[ "$APPLY" -eq 0 ]]; then
     log ""
     log "dry-run 完了。書き込みは行っていません。実行するなら --apply を付けてください"
