@@ -12,13 +12,17 @@
   - 作業開始時と完了時に参照し、状態の移動とチェックボックスを更新する。
   - memory MCP へ内容を複製せず、所在と運用だけを記憶する。秘密情報・認証情報・非公開URLは書かない。
   - 変更は git にコミットする。書式は `.markdownlint-cli2.jsonc` に従う。
+- プロジェクト固有TODO: 各リポジトリのルート `todo.md` を正とする（2026-11-17 決定）。
+  - プロジェクト固有のタスクはグローバルTODOへ書かず、当該リポジトリの `todo.md` に追加する。
+  - 書式はグローバルTODOと同じく `進行中` / `未着手`（優先度 高 → 中 → 低）/ `完了` / `メモ` を使う。
+  - 詳細な棚卸しは `docs/TASK_INVENTORY.md` 等へ分離し、`todo.md` には採用した項目を簡潔に置く。
 - サブエージェント定義: `~/.config/opencode/agents/`、コマンド: `~/.config/opencode/commands/`。
-- スキルの探索パス（opencode仕様）: グローバルは `~/.config/opencode/skills`、
-  互換で `~/.claude/skills` と `~/.agents/skills`、プロジェクトは `.opencode/skills` /
-  `.claude/skills` / `.agents/skills` 等。同一IDは後登録のソースが優先されるため、
-  意図的な上書き以外で重複IDを作らない。
-  - 個人スキルの正本は `~/.agents/skills`（`~/.config/opencode/skills` は2026-11-12に廃止）。
-- opencode 標準スキル（`find-skills` / `opencode` / `report`）: スキルの探索・インストール、opencode本体の仕様確認、不具合報告に使う。新しいスキルのインストールはユーザー承認後に行う。
+- スキルの探索パス（opencode仕様）: 正本は `~/.agents/skills`。互換で `~/.claude/skills`、
+  プロジェクトは `.opencode/skills` / `.claude/skills` / `.agents/skills` 等。
+  同一IDは後登録のソースが優先されるため、意図的な上書き以外で重複IDを作らない。
+  - `~/.config/opencode/skills` は 2026-11-12 に廃止。旧複製を置かない。
+- opencode 標準スキル（`find-skills` / `opencode` / `report`）:
+  スキルの探索・インストール、opencode本体の仕様確認、不具合報告に使う。新しいスキルのインストールはユーザー承認後に行う。
 - シェル実行ツール: `shell`（対話・検証）、`bash`（背景実行）。ファイル操作は `read` / `write` / `edit` / `glob` / `grep`、スキルは `skill`、委譲は `subagent`。
 
 ## 2. サブエージェント（opencode固有）
@@ -35,10 +39,13 @@
 
 ### 必須トリガー
 
-- コード差分を伴うレビュー依頼（「レビューして」「確認して」「マージ前」「検査」「チェック」等）では、
-  明示指示がなくても `cross-review` スキルを読み込み、`arch-reviewer`・`ops-reviewer`・
-  `security-reviewer` を並列起動する。
-- 起動対象は、意味的変更・10行以上のコード差分・セキュリティ/認証/決済/データ破壊。typo・整形・renameのみ・1〜3行・コメントのみ・文書のみの変更では起動しない。判断理由を短く示す。
+- `cross-review` スキル（`arch-reviewer`・`ops-reviewer`・`security-reviewer` の 3 並列起動）は、
+  次の高価値タイミングに絞って自動起動する:
+  - PR 作成前 / マージ前
+  - 明示的なレビュー依頼（「レビューして」「cross-review」等）
+  - セキュリティ / 認証 / 決済 / データ破壊・公開境界を伴う変更
+- 軽微な確認（「確認して」「チェック」等）・typo・整形・rename のみ・コメントのみ・文書のみ・
+  小規模な局所修正では 3 並列起動しない（必要なら親が直接確認する）。判断理由を短く示す。
 - 起動した場合は、統合レポートを親エージェントが最終判断に使う。委譲先の指摘を無条件に採用しない。
 
 ### 運用
@@ -46,7 +53,18 @@
 - 同一タスクの継続は既存の子セッションを再利用し、新規セッションでの重複質問を避ける。
 - `cross-review`・`review-flow`・`test-spec`・`ai-selection` 系のコマンドは `subagent: true` を宣言しているため、これらを優先する。
 
-## 3. MCP 利用方針（opencode固有）
+## 3. ローカル検証（このリポジトリ）
+
+PR 前の最低限チェック（dsh-config）:
+
+```bash
+bash tools/check-config.sh
+bash tools/check-agents-sync.sh
+bash tools/test-agents-sync.sh
+betterleaks git --no-banner --redact --exit-code 1 .
+```
+
+## 4. MCP 利用方針（opencode固有）
 
 MCPは調査・操作の補助ツールとして使用する。ローカル情報を優先し、呼び出しは
 Code Mode（`execute` 内の `tools[...]`）経由で行う。ツール名は推測せず `search` で確認し、
@@ -71,7 +89,10 @@ Code Mode（`execute` 内の `tools[...]`）経由で行う。ツール名は推
 
 memoryは自動で想起・保存される仕組みではなく、モデルが次の基準に従って明示的に呼び出す。呼び出しは Code Mode（`execute` 内の `tools.memory`）経由とする。
 
-- 想起: セッション開始時、または過去の判断・環境が前提になりそうな場合に限り `search_nodes` を原則1回実行する。候補は `open_nodes` で本文を確認してから使う。想起内容は Runtime Proof より優先しない。
+- 想起: セッション開始時、または過去の判断・環境が前提になりそうな場合に限り `search_nodes` を原則1回実行する。候補は `open_nodes` で本文を確認してから使う。想起内容は Runtime Proof
+  より優先しない。
+- 過去の出来事・会話の再想起は、memory ではなく `~/.config/opencode/scripts/session-search.rs` で raw log を検索する。設計は
+  `~/.agents/references/agent-memory.md` を参照し、会話ログや進捗を memory へ複製しない。
 - 保存: 次回以降に再利用する「判断」「環境」「手順」「却下理由」に限定する。
   一時的な作業ログ・進捗・TODOの正文は保存しない（TODOは `~/.config/opencode/todo.md` が正）。
   秘密情報・認証情報・非公開URL・非公開コードは保存しない。
@@ -104,7 +125,8 @@ memoryは自動で想起・保存される仕組みではなく、モデルが�
 判断ルール:
 
 - ローカルで解決できる調査にはMCPを使わない。
-- 安い選択肢から試す（`basic` → `advanced` → `research` / `crawl` の順）。`advanced` は、日付・ドメイン・カテゴリのフィルタが必須、`basic` の結果不足または直近/ニッチ、表・埋め込み・JS依存ページの抽出、複数ファセットを1回で網羅する必要がある場合だけ使う。
+- 安い選択肢から試す（`basic` → `advanced` → `research` / `crawl` の順）。`advanced` は、日付・ドメイン・カテゴリのフィルタが必須、`basic`
+  の結果不足または直近/ニッチ、表・埋め込み・JS依存ページの抽出、複数ファセットを1回で網羅する必要がある場合だけ使う。
 - 同じ検索を exa と tavily に重複して投げない。失敗時は別プロバイダを1回だけ試し、連続リトライしない。結果が足りない場合だけ一段階上げる。
 - `context7` は `resolve-library-id` → `query-docs` の順で使い、`topic` とバージョンを指定する。
 - 組み込み `websearch` は無効。URL取得が必要なら `webfetch` を使う。複雑タスクの分解はモデル内蔵の推論で行う。
@@ -114,7 +136,16 @@ memoryは自動で想起・保存される仕組みではなく、モデルが�
 - 事実確認は「仕様=context7 / 最新=exa / 横断=tavily」でルーティングし、最終主張は一次情報（公式docs、changelog、release notes、RFC、原典）で確認する。
 - 検索の要約・ハイライトは証拠ではなくポインタとして扱い、引用は原文から取る。
 
-## 4. 仕様リファレンス
+## 4. テスト・検証とドキュメントの規約
+
+- **ドキュメント肥大化の抑制**: 恒久制約は `AGENTS.md`、反復タスク手順は `.agents/skills`（正本
+  `~/.agents/skills`）、機械的に検証できる不変条件はテストへ置く。自由形式の Markdown や `docs/` の
+  新規作成・拡張は、依頼に含まれていない限り事前に承認を得る。
+- **opencode 運用時の参照**: 共通の Rust テスト規約（ペア型 compile-fail テスト、簡易 mutation check、
+  `include_str!` 分離、スナップショット互換）は正本 `~/.agents/AGENTS.md` の `## 15. Rust` に従う。
+  opencode 側でのレビュー・テスト設計時は `test-spec` や `cross-review` でも同じ基準を適用する。
+
+## 5. 仕様リファレンス
 
 - スキル仕様: <https://opencode.ai/v2/docs/skills>
 - エージェント仕様: <https://opencode.ai/v2/docs/agents>
