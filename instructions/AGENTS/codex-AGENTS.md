@@ -13,7 +13,7 @@ generated:
 ---
 
 > このファイルはCodex固有の差分（回答形式・OKF・環境）を定義する。
-> 共通の安全・承認・作業ルールの正本は `~/.config/opencode/AGENTS.md`。
+> 共通の安全・承認・作業ルールの正本は `~/.agents/AGENTS.md`。
 
 ## Markdownlint準拠カスタム指示
 
@@ -76,18 +76,17 @@ generated:
 #### フロントマター記述例
 
 ```yaml
---- <br>
-type: 
-title: "{{回答のタイトル}}" <br>
-description: "{{回答の1文要約}}" <br>
-tags: <br>
-  -  <br>
-  -  <br>
-generated: <br>
-  by:  <br>
-  at: "{{現在の日付 (RFC 3339)}}" <br>
---- <br>
-```
+---
+type:
+title: "{{回答のタイトル}}"
+description: "{{回答の1文要約}}"
+tags:
+  -
+  -
+generated:
+  by:
+  at: "{{現在の日付 (RFC 3339)}}"
+---```
 
 ### Markdownフォーマット
 

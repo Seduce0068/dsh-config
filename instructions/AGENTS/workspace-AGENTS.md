@@ -23,7 +23,7 @@
 
 ## ツール利用制約
 
-- **`mcp__rustxng` の使用を禁止する。** 代替として `mcp__jarvis` (web_search) や、設定済みであれば `mcp__exa` / `mcp__tavily` / `mcp__context7` を優先的に使用すること。
+- **DeepSeek API の Web 検索機能は使用しない。** `mcp__rustxng` は `~/.agents/references/mcp.md` の方針に従って使用可（私的 `full`、公開は契約 API）。設定済みであれば `mcp__exa` / `mcp__tavily` / `mcp__context7` も用途に応じて利用可。
 
 ## 作業規約
 
