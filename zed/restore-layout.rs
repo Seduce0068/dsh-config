@@ -8,6 +8,7 @@
 
 use std::env;
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -357,9 +358,12 @@ fn backup_db(db_path: &Path) -> Result<PathBuf, String> {
             let dst = with_suffix(&bak, suffix);
             fs::copy(&src, &dst)
                 .map_err(|e| format!("バックアップ失敗: {}: {e}", src.display()))?;
-            let perm = fs::Permissions::from_mode(0o600);
-            fs::set_permissions(&dst, perm)
-                .map_err(|e| format!("chmod 失敗: {}: {e}", dst.display()))?;
+            #[cfg(unix)]
+            {
+                let perm = fs::Permissions::from_mode(0o600);
+                fs::set_permissions(&dst, perm)
+                    .map_err(|e| format!("chmod 失敗: {}: {e}", dst.display()))?;
+            }
         }
     }
     println!("バックアップ: {}", bak.display());
