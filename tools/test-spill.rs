@@ -7,6 +7,7 @@
 use std::env;
 use std::fs;
 use std::io::Write;
+#[cfg(unix)]
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Output, Stdio};
@@ -32,6 +33,7 @@ fn make_work_dir() -> Result<WorkDir, String> {
     for attempt in 0u32..64 {
         let path = base.join(format!("dsh-test-spill-{pid}-{nanos}-{attempt}"));
         let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
         builder.mode(0o700);
         match builder.create(&path) {
             Ok(()) => return Ok(WorkDir { path }),

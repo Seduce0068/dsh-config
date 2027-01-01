@@ -5,6 +5,7 @@
 
 use std::env;
 use std::fs;
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -54,14 +55,20 @@ fn copy_template(src: &Path, dst: &Path, executable: bool) -> Result<(), String>
     }
     fs::copy(src, dst)
         .map_err(|e| format!("copy failed: {} -> {}: {e}", src.display(), dst.display()))?;
-    let mut mode = fs::metadata(src)
-        .map(|m| m.permissions().mode())
-        .unwrap_or(0o644);
-    if executable {
-        mode |= 0o111;
+    #[cfg(unix)]
+    {
+        let mut mode = fs::metadata(src)
+            .map(|m| m.permissions().mode())
+            .unwrap_or(0o644);
+        if executable {
+            mode |= 0o111;
+        }
+        let perm = fs::Permissions::from_mode(mode);
+        fs::set_permissions(dst, perm).map_err(|e| format!("chmod failed: {}: {e}", dst.display()))?;
     }
-    let perm = fs::Permissions::from_mode(mode);
-    fs::set_permissions(dst, perm).map_err(|e| format!("chmod failed: {}: {e}", dst.display()))
+    #[cfg(not(unix))]
+    let _ = executable;
+    Ok(())
 }
 
 fn main() -> ExitCode {

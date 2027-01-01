@@ -40,7 +40,9 @@
 use std::env;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
+#[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
+#[cfg(unix)]
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -335,7 +337,11 @@ fn write_spill(
     stdout_lines: usize,
     stderr_lines: usize,
 ) -> io::Result<PathBuf> {
-    fs::DirBuilder::new().recursive(true).mode(0o700).create(&cfg.spill_dir)?;
+    let mut dir_builder = fs::DirBuilder::new();
+    dir_builder.recursive(true);
+    #[cfg(unix)]
+    dir_builder.mode(0o700);
+    dir_builder.create(&cfg.spill_dir)?;
     let stamp = format_timestamp_utc(now_epoch_secs());
     let mut last_err: Option<io::Error> = None;
     for attempt in 0..100u32 {
@@ -346,7 +352,11 @@ fn write_spill(
         };
         let name = format!("{stamp}-{}{suffix}.log", cfg.label);
         let path = cfg.spill_dir.join(&name);
-        let mut file = match OpenOptions::new().write(true).create_new(true).mode(0o600).open(&path) {
+        let mut open_opts = OpenOptions::new();
+        open_opts.write(true).create_new(true);
+        #[cfg(unix)]
+        open_opts.mode(0o600);
+        let mut file = match open_opts.open(&path) {
             Ok(f) => f,
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
                 last_err = Some(e);
@@ -679,11 +689,18 @@ fn run_command(command: &[String]) -> (Vec<u8>, Vec<u8>, String, i32) {
         Ok(st) => {
             if let Some(code) = st.code() {
                 (stdout, stderr, code.to_string(), code)
-            } else if let Some(sig) = st.signal() {
-                let code = 128 + sig;
-                (stdout, stderr, format!("signal({sig})"), code)
             } else {
-                (stdout, stderr, "unknown".to_string(), 1)
+                #[cfg(unix)]
+                if let Some(sig) = st.signal() {
+                    let code = 128 + sig;
+                    (stdout, stderr, format!("signal({sig})"), code)
+                } else {
+                    (stdout, stderr, "unknown".to_string(), 1)
+                }
+                #[cfg(not(unix))]
+                {
+                    (stdout, stderr, "unknown".to_string(), 1)
+                }
             }
         }
         Err(e) => {
