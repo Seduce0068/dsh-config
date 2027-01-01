@@ -203,13 +203,13 @@ web / headless / agentrouter プロファイルには `link:` / `file:` のロ�
 
 ## 外部依存（未収録のスクリプト）
 
-`gateway/scripts/gen-staging-env.sh` と `gateway/scripts/verify-staging.sh` は
-ラッパーであり、同じディレクトリの `staging_env.py` / `verify_staging.py` に処理を委譲します。
-両 `.py` はローカル状態や秘密情報を扱うため、このサニタイズ済みバックアップには収録していません。
-利用する場合は元のゲート環境から入手し、各ラッパーと同じディレクトリへ配置してください。
+`gateway/scripts/gen-staging-env.sh`（および `.rs`）はラッパーであり、
+同じディレクトリの `staging_env.py` に処理を委譲します。
+`staging_env.py` はローカル状態や秘密情報を扱うため、このサニタイズ済みバックアップには収録していません。
+利用する場合は元のゲート環境から入手し、ラッパーと同じディレクトリへ配置してください。
 
 - `staging_env.py`: ローカル検証用の認証情報を生成・検証する（既存キー/DBはリセットしない）。
-- `verify_staging.py`: 一時コンテナと使い捨てDBで検証する（既存プロジェクトを再利用・停止しない）。
+- 旧 `verify-staging.{sh,rs}` / `verify_staging.py` は 2026-12-02 に退役済みのため削除済み（現行検証は `passkey-gateway` の `verify-all` / `health-report` を使用）。
 
 `.py` が無い状態ではラッパーは失敗します。処理をシェルへ移したり、値を推測して
 再実装したりしないでください。
